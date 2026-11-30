@@ -107,3 +107,17 @@ fun interface TradingRulesProvider {
 class StaticTradingRules(private val rules: TradingRules = TradingRules()) : TradingRulesProvider {
     override suspend fun current(): TradingRules = rules
 }
+
+/**
+ * Adds the live market halt (spec §7.2) to [base]. Config (Phase 5) and integrity (Phase 6) still
+ * come from [base].
+ */
+class MarketHaltTradingRules(
+    private val halted: () -> Boolean,
+    private val base: TradingRulesProvider = StaticTradingRules(),
+) : TradingRulesProvider {
+    override suspend fun current(): TradingRules {
+        val rules = base.current()
+        return if (halted()) rules.copy(marketHalted = true) else rules
+    }
+}

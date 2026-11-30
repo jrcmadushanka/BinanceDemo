@@ -1,5 +1,6 @@
 package com.civdevops.binancedemo.domain.market
 
+import com.civdevops.binancedemo.domain.market.ratelimit.RateLimitState
 import com.civdevops.binancedemo.domain.money.Decimal
 import com.civdevops.binancedemo.domain.money.Price
 import com.civdevops.binancedemo.domain.trading.Quote
@@ -39,4 +40,13 @@ interface MarketRepository {
     val ticker: StateFlow<Ticker24h?>
 
     val streamState: StateFlow<StreamState>
+
+    /** True while the held quote is older than [BINANCE_PRICE_STALE_TIMEOUT_MS]; trading is blocked. */
+    val stale: StateFlow<Boolean>
+
+    /** True when exchangeInfo reports the symbol is not `TRADING` (spec §7.2 halt detection). */
+    val halted: StateFlow<Boolean>
+
+    /** The global Binance rate-limit state, for "Paused until hh:mm" (spec §7.4, U10). */
+    val rateLimit: StateFlow<RateLimitState>
 }
