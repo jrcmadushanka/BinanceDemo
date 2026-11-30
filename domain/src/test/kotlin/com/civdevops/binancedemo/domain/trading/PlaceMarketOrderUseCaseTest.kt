@@ -299,6 +299,12 @@ class PlaceMarketOrderUseCaseTest {
         assertEquals("cancelled", thrown?.message)
     }
 
+    @Test
+    fun staticRules_returnWhatTheyWereGiven() = runTest {
+        assertEquals(TradingRules(), StaticTradingRules().current())
+        assertEquals(TradingRules(marketHalted = true), StaticTradingRules(TradingRules(marketHalted = true)).current())
+    }
+
     private companion object {
         const val PROFILE = "demo-1"
         const val QUOTE_TIME = 1_764_500_000_000L

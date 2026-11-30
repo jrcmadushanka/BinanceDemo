@@ -102,3 +102,8 @@ interface PortfolioRepository {
 fun interface TradingRulesProvider {
     suspend fun current(): TradingRules
 }
+
+/** Fixed rules, until config, market halt and integrity state provide live ones. */
+class StaticTradingRules(private val rules: TradingRules = TradingRules()) : TradingRulesProvider {
+    override suspend fun current(): TradingRules = rules
+}
