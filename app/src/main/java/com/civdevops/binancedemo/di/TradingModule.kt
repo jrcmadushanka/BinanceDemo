@@ -1,12 +1,12 @@
 package com.civdevops.binancedemo.di
 
+import com.civdevops.binancedemo.domain.market.MarketRepository
 import com.civdevops.binancedemo.domain.portfolio.ValuationRepository
 import com.civdevops.binancedemo.domain.time.ElapsedClock
 import com.civdevops.binancedemo.domain.time.ServerClock
-import com.civdevops.binancedemo.domain.time.WallClock
+import com.civdevops.binancedemo.domain.trading.MarketHaltTradingRules
 import com.civdevops.binancedemo.domain.trading.PlaceMarketOrder
 import com.civdevops.binancedemo.domain.trading.PlaceMarketOrderUseCase
-import com.civdevops.binancedemo.domain.trading.StaticTradingRules
 import com.civdevops.binancedemo.domain.trading.TradeStore
 import com.civdevops.binancedemo.domain.trading.TradingRulesProvider
 import dagger.Module
@@ -20,17 +20,14 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object TradingModule {
 
-    @Provides
-    @Singleton
-    fun provideServerClock(wall: WallClock, elapsed: ElapsedClock): ServerClock = ServerClock(wall, elapsed)
-
     /**
-     * Phase 2 default. The config flag (Phase 5), the market halt (Phase 3) and the integrity state
-     * (Phase 6) replace it; the use case already enforces every rule it returns.
+     * The market halt is live (spec §7.2). The config flag (Phase 5) and the integrity state
+     * (Phase 6) join it; the use case already enforces every rule it returns.
      */
     @Provides
     @Singleton
-    fun provideTradingRules(): TradingRulesProvider = StaticTradingRules()
+    fun provideTradingRules(market: MarketRepository): TradingRulesProvider =
+        MarketHaltTradingRules({ market.halted.value })
 
     /** A singleton, so every caller shares the order mutex (spec §4.3). */
     @Provides
