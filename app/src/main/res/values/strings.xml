@@ -1,3 +1,5 @@
 <resources>
-    <string name="app_name">BinanceDemo</string>
+    <string name="app_name">Binance Demo</string>
+    <string name="paper_trading_badge">Paper trading</string>
+    <string name="placeholder_message">Project skeleton ready. Market data and trading arrive in the next phases.</string>
 </resources>
