@@ -19,10 +19,13 @@ import com.civdevops.binancedemo.data.platform.SystemWallClock
 import com.civdevops.binancedemo.data.platform.UuidIdGenerator
 import com.civdevops.binancedemo.data.prefs.DataStoreClockStore
 import com.civdevops.binancedemo.data.prefs.DataStoreCooldownStore
+import com.civdevops.binancedemo.data.prefs.DataStoreSessionStore
 import com.civdevops.binancedemo.domain.market.CandleCache
 import com.civdevops.binancedemo.domain.market.ratelimit.CooldownStore
 import com.civdevops.binancedemo.domain.portfolio.ValuationRepository
 import com.civdevops.binancedemo.domain.profile.ProfileRepository
+import com.civdevops.binancedemo.domain.session.SessionStore
+import com.civdevops.binancedemo.domain.session.UiSettingsStore
 import com.civdevops.binancedemo.domain.time.BootCounter
 import com.civdevops.binancedemo.domain.time.ClockStore
 import com.civdevops.binancedemo.domain.time.ElapsedClock
@@ -123,4 +126,27 @@ object PlatformModule {
     @Provides
     fun provideBootCounter(@ApplicationContext context: Context): BootCounter =
         AndroidBootCounter(context.contentResolver)
+}
+
+/** The session and UI preferences DataStore. UI tests replace this module with an in-memory store. */
+@Module
+@InstallIn(SingletonComponent::class)
+object SessionModule {
+    @Provides
+    @Singleton
+    fun provideSessionStore(
+        @ApplicationContext context: Context,
+        @ApplicationScope scope: CoroutineScope,
+        @IoDispatcher io: CoroutineDispatcher,
+    ): DataStoreSessionStore = DataStoreSessionStore(
+        PreferenceDataStoreFactory.create(scope = CoroutineScope(scope.coroutineContext + io)) {
+            context.preferencesDataStoreFile("session")
+        },
+    )
+
+    @Provides
+    fun provideSession(store: DataStoreSessionStore): SessionStore = store
+
+    @Provides
+    fun provideUiSettings(store: DataStoreSessionStore): UiSettingsStore = store
 }

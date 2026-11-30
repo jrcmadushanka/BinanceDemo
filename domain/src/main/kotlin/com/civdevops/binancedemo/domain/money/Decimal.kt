@@ -42,6 +42,9 @@ fun Decimal.withScaleExact(scale: Int): Decimal = setScale(scale, RoundingMode.U
 /** `this / divisor`, rounded towards negative infinity at [scale] decimal places. */
 fun Decimal.divideFloor(divisor: Decimal, scale: Int): Decimal = divide(divisor, scale, RoundingMode.FLOOR)
 
+/** `this / divisor` rounded half-even at [scale]: for display ratios such as percentages, never money. */
+fun Decimal.divideRounded(divisor: Decimal, scale: Int): Decimal = divide(divisor, scale, RoundingMode.HALF_EVEN)
+
 /** Canonical text form with no exponent, used for storage and MAC input (spec §8.2). */
 fun Decimal.toPlain(): String = toPlainString()
 

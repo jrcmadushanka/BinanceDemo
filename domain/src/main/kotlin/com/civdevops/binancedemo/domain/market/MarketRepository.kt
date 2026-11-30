@@ -49,4 +49,10 @@ interface MarketRepository {
 
     /** The global Binance rate-limit state, for "Paused until hh:mm" (spec §7.4, U10). */
     val rateLimit: StateFlow<RateLimitState>
+
+    /**
+     * The user asked to try again (chart error state, spec §6.5): skip the remaining backoff wait and
+     * reload missing history. It still goes through the gateway, so a cooldown is respected.
+     */
+    fun retry()
 }

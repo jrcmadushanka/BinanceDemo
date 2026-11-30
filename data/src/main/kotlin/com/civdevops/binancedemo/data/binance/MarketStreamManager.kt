@@ -119,6 +119,8 @@ class MarketStreamManager(
         data class Halt(val halted: Boolean) : Event
 
         data object Stop : Event
+
+        data object Retry : Event
     }
 
     private class Socket(val gen: Int, val host: BinanceHost, val handle: SocketHandle, val openedAt: Long) {
@@ -149,6 +151,10 @@ class MarketStreamManager(
     fun start() {
         if (!started.compareAndSet(expect = false, update = true)) return
         scope.launch(dispatcher) { runLoop() }
+    }
+
+    override fun retry() {
+        events.trySend(Event.Retry)
     }
 
     /** Closes the socket and returns to IDLE (spec §7.5). [start] may be called again. */
@@ -206,7 +212,18 @@ class MarketStreamManager(
             is Event.Halt -> haltedState.value = event.halted
 
             Event.Stop -> Unit
+
+            Event.Retry -> onRetry()
         }
+    }
+
+    private suspend fun onRetry() {
+        if (current != null) {
+            if (candleState.value.isEmpty()) startSession()
+            return
+        }
+        retryAt = null
+        reconcile()
     }
 
     /** Applies the gate (spec §7.5): suspend, keep, or connect. */

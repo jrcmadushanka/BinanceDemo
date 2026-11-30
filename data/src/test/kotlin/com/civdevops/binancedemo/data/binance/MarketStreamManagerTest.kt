@@ -563,6 +563,50 @@ class MarketStreamManagerTest {
     }
 
     @Test
+    fun retry_skipsTheBackoffWait() = runTest {
+        val manager = live()
+        sockets.last.end()
+        runCurrent()
+        assertTrue(manager.streamState.value is StreamState.Reconnecting)
+
+        manager.retry()
+        runCurrent()
+
+        assertEquals("reconnected without waiting", 2, sockets.opened.size)
+    }
+
+    @Test
+    fun retry_whileConnected_reloadsMissingHistory() = runTest {
+        http.clear(KLINES)
+        http.respond(KLINES, body = "[]")
+        val manager = live()
+        assertTrue(manager.candles.value.isEmpty())
+        http.clear(KLINES)
+        http.respond(KLINES, body = klinesBody(NOW - 60_000))
+
+        manager.retry()
+        runCurrent()
+
+        assertEquals(listOf(NOW - 60_000), manager.candles.value.map { it.openTime })
+        assertEquals(1, sockets.opened.size)
+    }
+
+    @Test
+    fun retry_duringACooldown_opensNothing() = runTest {
+        http.respond(TICKER, code = 429, headers = mapOf("Retry-After" to "120"))
+        val manager = live()
+        gateway.execute(BinanceRequest.ticker24h())
+        sockets.last.end()
+        runCurrent()
+
+        manager.retry()
+        runCurrent()
+
+        assertEquals(StreamState.Suspended(SuspendReason.RATE_LIMITED), manager.streamState.value)
+        assertEquals(1, sockets.opened.size)
+    }
+
+    @Test
     fun stop_closesTheSocket_andGoesIdle() = runTest {
         val manager = live()
 

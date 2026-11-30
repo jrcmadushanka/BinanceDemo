@@ -5,6 +5,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import com.civdevops.binancedemo.data.binance.BinanceGateway
 import com.civdevops.binancedemo.data.binance.BinanceHosts
 import com.civdevops.binancedemo.data.binance.BinanceRestApi
+import com.civdevops.binancedemo.data.binance.BinanceStartupProbe
 import com.civdevops.binancedemo.data.binance.MarketStartup
 import com.civdevops.binancedemo.data.binance.MarketStreamManager
 import com.civdevops.binancedemo.data.binance.okhttp.OkHttpBinanceTransports
@@ -18,6 +19,7 @@ import com.civdevops.binancedemo.domain.market.MarketRepository
 import com.civdevops.binancedemo.domain.market.ratelimit.CooldownStore
 import com.civdevops.binancedemo.domain.network.AppForeground
 import com.civdevops.binancedemo.domain.network.ConnectivityMonitor
+import com.civdevops.binancedemo.domain.startup.StartupProbe
 import com.civdevops.binancedemo.domain.time.BootCounter
 import com.civdevops.binancedemo.domain.time.ClockStore
 import com.civdevops.binancedemo.domain.time.ElapsedClock
@@ -58,18 +60,6 @@ object MarketModule {
     @Provides
     @Singleton
     fun provideHosts(): BinanceHosts = BinanceHosts()
-
-    @Provides
-    @Singleton
-    fun provideConnectivity(
-        @ApplicationContext context: Context,
-        @ApplicationScope scope: CoroutineScope,
-    ): ConnectivityMonitor = AndroidConnectivityMonitor(context, scope)
-
-    @Provides
-    @Singleton
-    fun provideAppForeground(@ApplicationScope scope: CoroutineScope): AppForeground =
-        LifecycleAppForeground(ProcessLifecycleOwner.get().lifecycle, scope)
 
     @Provides
     @Singleton
@@ -115,10 +105,6 @@ object MarketModule {
         scope, dispatcher, gateway, rest, sockets, connectivity, foreground, candleCache, elapsed, serverClock,
     )
 
-    /** One stream manager per process: the repository is the same instance (spec §3 #9). */
-    @Provides
-    fun provideMarketRepository(manager: MarketStreamManager): MarketRepository = manager
-
     @Provides
     @Singleton
     fun provideMarketStartup(
@@ -131,4 +117,38 @@ object MarketModule {
     @Provides
     fun provideTimeChangeObserver(@ApplicationContext context: Context): TimeChangeObserver =
         TimeChangeObserver(context)
+}
+
+/** The splash probe. UI tests replace it to script each result (spec §11.3 U1). */
+@Module
+@InstallIn(SingletonComponent::class)
+object StartupProbeModule {
+    @Provides
+    fun provideStartupProbe(rest: BinanceRestApi): StartupProbe = BinanceStartupProbe(rest)
+}
+
+/** Connectivity and app foreground. UI tests replace this module with fakes (spec §11.3). */
+@Module
+@InstallIn(SingletonComponent::class)
+object DeviceStateModule {
+    @Provides
+    @Singleton
+    fun provideConnectivity(
+        @ApplicationContext context: Context,
+        @ApplicationScope scope: CoroutineScope,
+    ): ConnectivityMonitor = AndroidConnectivityMonitor(context, scope)
+
+    @Provides
+    @Singleton
+    fun provideAppForeground(@ApplicationScope scope: CoroutineScope): AppForeground =
+        LifecycleAppForeground(ProcessLifecycleOwner.get().lifecycle, scope)
+}
+
+/** The market source screens read. UI tests replace it with a fake feed (spec §11.3). */
+@Module
+@InstallIn(SingletonComponent::class)
+object MarketRepositoryModule {
+    /** One stream manager per process: the repository is the same instance (spec §3 #9). */
+    @Provides
+    fun provideMarketRepository(manager: MarketStreamManager): MarketRepository = manager
 }

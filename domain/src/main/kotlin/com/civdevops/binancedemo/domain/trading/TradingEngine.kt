@@ -47,15 +47,24 @@ object TradingEngine {
         data class Closed(val error: OrderError) : Gate
     }
 
-    /** Spec §3 #7 gates, in order. The first one that fails wins. */
-    private fun gate(quote: Quote?, nowElapsed: Long, rules: TradingRules): Gate = when {
-        !rules.tradingEnabled -> Gate.Closed(OrderError.TradingDisabled)
-        rules.marketHalted -> Gate.Closed(OrderError.MarketHalted)
-        !rules.integrityOk -> Gate.Closed(OrderError.IntegrityLocked)
-        quote == null -> Gate.Closed(OrderError.NoQuote)
-        !quote.price.isPositive -> Gate.Closed(OrderError.InvalidAmount)
-        isStale(quote, nowElapsed, rules.staleTimeoutMs) -> Gate.Closed(OrderError.StaleQuote)
-        else -> Gate.Open(quote)
+    /**
+     * Spec §3 #7 gates that do not depend on the amount, in order; the first one that fails wins.
+     * Null means trading is open. The trade sheet shows the same reason the use case would return.
+     */
+    fun gateError(quote: Quote?, nowElapsed: Long, rules: TradingRules): OrderError? = when {
+        !rules.tradingEnabled -> OrderError.TradingDisabled
+        rules.marketHalted -> OrderError.MarketHalted
+        !rules.integrityOk -> OrderError.IntegrityLocked
+        quote == null -> OrderError.NoQuote
+        !quote.price.isPositive -> OrderError.InvalidAmount
+        isStale(quote, nowElapsed, rules.staleTimeoutMs) -> OrderError.StaleQuote
+        else -> null
+    }
+
+    private fun gate(quote: Quote?, nowElapsed: Long, rules: TradingRules): Gate {
+        val error = gateError(quote, nowElapsed, rules)
+        // No error means the quote is present (a null quote is NoQuote).
+        return if (error != null) Gate.Closed(error) else Gate.Open(checkNotNull(quote))
     }
 
     /** Fresh means `0 ≤ age ≤ timeout`. A negative age (quote "from the future") is treated as stale. */

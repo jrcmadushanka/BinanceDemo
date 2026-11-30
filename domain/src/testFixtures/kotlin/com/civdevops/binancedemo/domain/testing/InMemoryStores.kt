@@ -1,5 +1,7 @@
 package com.civdevops.binancedemo.domain.testing
 
+import com.civdevops.binancedemo.domain.money.Btc
+import com.civdevops.binancedemo.domain.money.Usd
 import com.civdevops.binancedemo.domain.portfolio.ValuationRepository
 import com.civdevops.binancedemo.domain.portfolio.ValuationSnapshot
 import com.civdevops.binancedemo.domain.trading.Trade
@@ -37,6 +39,22 @@ class InMemoryTradeStore : TradeStore {
     }
 
     fun observeWallet(profileId: String): Flow<Wallet?> = state.map { it.wallets[profileId] }
+
+    /** The profile's trades, newest first, like the Room store. */
+    fun observeTrades(profileId: String): Flow<List<Trade>> =
+        state.map { s -> s.trades.filter { it.profileId == profileId }.sortedByDescending { it.sequence } }
+
+    /** Clears the profile's trades and restores [usd], bumping the wallet version (a reset). */
+    fun reset(profileId: String, usd: Usd): Boolean {
+        val wallet = state.value.wallets[profileId] ?: return false
+        state.value = state.value.copy(
+            wallets = state.value.wallets + (
+                profileId to wallet.copy(usd = usd, btc = Btc.ZERO, version = wallet.version + 1)
+                ),
+            trades = state.value.trades.filterNot { it.profileId == profileId },
+        )
+        return true
+    }
 
     override suspend fun <R> transaction(block: suspend TradeTransaction.() -> R): R = writer.withLock {
         val tx = Tx(state.value)
