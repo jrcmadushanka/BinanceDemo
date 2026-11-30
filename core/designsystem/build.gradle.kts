@@ -6,3 +6,10 @@ plugins {
 android {
     namespace = "com.civdevops.binancedemo.core.designsystem"
 }
+
+dependencies {
+    // Money types for formatting; the design system never computes money.
+    api(projects.domain)
+
+    testImplementation(libs.junit)
+}
