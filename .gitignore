@@ -1,5 +1,6 @@
 *.iml
 .gradle
+.kotlin
 /local.properties
 /.idea/caches
 /.idea/libraries
@@ -7,10 +8,26 @@
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
+/.idea/deviceManager.xml
 .DS_Store
-/build
+build/
 /captures
 .externalNativeBuild
 .cxx
 local.properties
+
+# Secrets and per-developer config: never commit (spec §9.6)
+google-services.json
+**/google-services.json
+keystore.properties
+*.jks
+*.keystore
+.env*
+
+# Local only: project docs and AI assistant files
 /docs/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+.claude/
+/.idea/claudeCodeEditorTabs.xml
