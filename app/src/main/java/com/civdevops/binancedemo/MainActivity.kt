@@ -6,27 +6,47 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import com.civdevops.binancedemo.core.designsystem.theme.BinanceDemoTheme
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.civdevops.binancedemo.core.designsystem.format.MoneyFormatter
+import com.civdevops.binancedemo.domain.session.ThemeMode
+import com.civdevops.binancedemo.feature.splash.AppViewModel
 import com.civdevops.binancedemo.ui.BinanceDemoRoot
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var formatter: MoneyFormatter
+
+    private val appViewModel: AppViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        // The StartupCoordinator keep-on-screen condition is added in Phase 4/5 (spec §6.1).
-        installSplashScreen()
+        // The splash stays until startup finishes, which is bounded at 3 s (spec §6.1).
+        installSplashScreen().setKeepOnScreenCondition { appViewModel.isStarting }
         super.onCreate(savedInstanceState)
-        // BinanceDemoTheme is dark by default, so the system bars use light icons regardless of the
-        // device's night mode. Phase 4 ties this to the Settings theme choice.
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-        )
         setContent {
-            BinanceDemoTheme {
-                BinanceDemoRoot()
+            val state by appViewModel.state.collectAsStateWithLifecycle()
+            val dark = when (state.theme) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
             }
+            LaunchedEffect(dark) {
+                val style = if (dark) {
+                    SystemBarStyle.dark(Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            BinanceDemoRoot(appViewModel, formatter)
         }
     }
 }

@@ -1,5 +1,165 @@
 <resources>
     <string name="app_name">Binance Demo</string>
     <string name="paper_trading_badge">Paper trading</string>
-    <string name="placeholder_message">Project skeleton ready. Market data and trading arrive in the next phases.</string>
+    <string name="disclaimer">Paper trading only. Prices are live from Binance, but no real money or crypto is ever traded.</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_market">Market</string>
+    <string name="nav_portfolio">Portfolio</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_back">Back</string>
+
+    <!-- Status chip (spec §10) -->
+    <string name="status_live">Live</string>
+    <string name="status_connecting">Connecting</string>
+    <string name="status_reconnecting">Reconnecting in %1$ds</string>
+    <string name="status_offline">Offline</string>
+    <string name="status_paused_until">Paused (rate limit) until %1$s</string>
+    <string name="status_paused">Paused (rate limit)</string>
+    <string name="status_stale">Price stale</string>
+    <string name="status_unavailable">Unavailable in region</string>
+
+    <!-- Banner -->
+    <string name="banner_offline">You\'re offline. Wallets and history are still available.</string>
+    <string name="banner_paused">Market data is paused to respect Binance\'s rate limit.</string>
+    <string name="banner_unavailable">Market data isn\'t available on this network.</string>
+
+    <!-- Startup warning sheet (spec §6.1) -->
+    <string name="warning_no_internet">You\'re offline</string>
+    <string name="warning_captive_portal">Sign in to this Wi-Fi network</string>
+    <string name="warning_unreachable">Can\'t reach market data</string>
+    <string name="warning_tls">Secure connection failed</string>
+    <string name="warning_rate_limited_until">Market data paused until %1$s</string>
+    <string name="warning_rate_limited">Market data is paused for now</string>
+    <string name="warning_restricted">Market data isn\'t available on this network</string>
+    <string name="warning_body">You can keep using your wallets and history. Live prices and trading come back when market data is available.</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_continue">Continue</string>
+
+    <!-- Login -->
+    <string name="login_title">Welcome</string>
+    <string name="login_subtitle">Practise trading Bitcoin with live prices and a simulated wallet.</string>
+    <string name="login_demo">Try the demo</string>
+    <string name="login_demo_detail">No account needed. Your demo wallet stays on this device.</string>
+
+    <!-- Home -->
+    <string name="home_greeting">Hello, %1$s</string>
+    <string name="portfolio_total">Total value</string>
+    <string name="portfolio_pnl">%1$s (%2$s)</string>
+    <string name="last_known">Last known · %1$s</string>
+    <string name="wallet_usd">USD</string>
+    <string name="wallet_btc">BTC</string>
+    <string name="market_btc_usd">BTC / USD</string>
+    <string name="market_change_24h">24h change</string>
+    <string name="market_high_24h">24h high</string>
+    <string name="market_low_24h">24h low</string>
+    <string name="market_volume_24h">24h volume</string>
+    <string name="price_description">Bitcoin price %1$s</string>
+    <string name="price_description_up">Bitcoin price %1$s, up</string>
+    <string name="price_description_down">Bitcoin price %1$s, down</string>
+    <string name="price_unavailable">—</string>
+    <string name="action_buy">Buy</string>
+    <string name="action_sell">Sell</string>
+    <string name="recent_activity">Recent activity</string>
+    <string name="view_all">View all</string>
+    <string name="no_trades">No trades yet. Buy some BTC to get started.</string>
+    <string name="loading">Loading…</string>
+
+    <!-- Market -->
+    <string name="chart_description">BTC/USD one-minute candlestick chart, %1$d candles</string>
+    <string name="chart_loading">Loading chart…</string>
+    <string name="chart_error">Can\'t load the chart right now.</string>
+    <string name="chart_cached">Showing saved candles. Live updates resume when connected.</string>
+
+    <!-- Trade sheet (spec §6.6) -->
+    <string name="trade_title_buy">Buy BTC</string>
+    <string name="trade_title_sell">Sell BTC</string>
+    <string name="trade_amount_usd">Amount to spend (USD)</string>
+    <string name="trade_amount_btc">Quantity to sell (BTC)</string>
+    <string name="trade_available">Available: %1$s</string>
+    <string name="trade_max">Max</string>
+    <string name="trade_estimate_buy">≈ %1$s at %2$s</string>
+    <string name="trade_estimate_sell">≈ %1$s at %2$s</string>
+    <string name="trade_review">Review</string>
+    <string name="trade_confirm">Confirm</string>
+    <string name="trade_confirm_again">Confirm at new price</string>
+    <string name="trade_back">Edit</string>
+    <string name="trade_review_side">Order</string>
+    <string name="trade_review_amount">Amount</string>
+    <string name="trade_review_price">Live price</string>
+    <string name="trade_review_estimate">Estimate</string>
+    <string name="trade_price_updated">Price updated to %1$s. Confirm again to trade at the new price.</string>
+    <string name="trade_done">Order filled</string>
+    <string name="trade_receipt_price">Fill price</string>
+    <string name="trade_receipt_qty">Quantity</string>
+    <string name="trade_receipt_total">Total</string>
+    <string name="trade_receipt_usd_after">USD after</string>
+    <string name="trade_receipt_btc_after">BTC after</string>
+    <string name="trade_receipt_id">Transaction id</string>
+    <string name="action_done">Done</string>
+
+    <!-- Order errors (typed, spec §8.1) -->
+    <string name="error_stale">Price is stale. Wait for a live price.</string>
+    <string name="error_no_quote">Waiting for a live price.</string>
+    <string name="error_insufficient_usd">Not enough USD.</string>
+    <string name="error_insufficient_btc">Not enough BTC.</string>
+    <string name="error_below_minimum">Minimum order is $1.00.</string>
+    <string name="error_invalid_amount">Enter a valid amount.</string>
+    <string name="error_trading_disabled">Trading is temporarily unavailable.</string>
+    <string name="error_market_halted">Trading for BTC/USD is halted on Binance.</string>
+    <string name="error_integrity">Your wallet failed its integrity check. Trading is locked.</string>
+    <string name="error_no_profile">Sign in to trade.</string>
+    <string name="error_persistence">Couldn\'t save the order. Nothing was charged. Try again.</string>
+
+    <!-- Portfolio -->
+    <string name="allocation">Allocation</string>
+    <string name="allocation_description">USD %1$s, BTC %2$s</string>
+    <string name="average_entry">Average entry price</string>
+    <string name="btc_value">BTC value</string>
+    <string name="reset_portfolio">Reset portfolio</string>
+    <string name="reset_title">Reset portfolio?</string>
+    <string name="reset_body">This clears your trade history and restores your starting balance of %1$s. Type %2$s to confirm.</string>
+    <string name="reset_field">Type %1$s</string>
+    <string name="reset_confirm">Reset</string>
+    <string name="reset_done">Portfolio reset.</string>
+    <string name="action_cancel">Cancel</string>
+
+    <!-- History -->
+    <string name="filter_all">All</string>
+    <string name="filter_buy">Buy</string>
+    <string name="filter_sell">Sell</string>
+    <string name="trade_row">%1$s · %2$s</string>
+    <string name="trade_details">Trade details</string>
+    <string name="trade_detail_time">Executed at</string>
+    <string name="trade_detail_sequence">Ledger sequence</string>
+    <string name="trade_detail_agg">Binance aggregate trade id</string>
+    <string name="trade_detail_integrity">Integrity</string>
+    <string name="trade_detail_integrity_pending">Sealing arrives in a later version</string>
+    <string name="trade_detail_clock">Server clock</string>
+    <string name="clock_synced">Synced</string>
+    <string name="clock_device">Device clock (not synced)</string>
+
+    <!-- Settings -->
+    <string name="settings_profile">Profile</string>
+    <string name="settings_profile_demo">Demo profile</string>
+    <string name="sign_out">Sign out</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_diagnostics">Connection diagnostics</string>
+    <string name="diag_host">Data host</string>
+    <string name="diag_status">Status</string>
+    <string name="diag_cooldown">Rate limit</string>
+    <string name="diag_cooldown_none">None</string>
+    <string name="diag_cooldown_until">Paused until %1$s</string>
+    <string name="diag_cooldown_probe">Waiting to probe</string>
+    <string name="diag_clock">Server clock offset</string>
+    <string name="diag_clock_ms">%1$d ms</string>
+    <string name="diag_clock_none">Not synced</string>
+    <string name="diag_dropped">Dropped frames</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version %1$s</string>
 </resources>

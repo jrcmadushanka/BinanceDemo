@@ -1,0 +1,52 @@
+package com.civdevops.binancedemo.testing
+
+import com.civdevops.binancedemo.core.testing.fakes.FakeConnectivityMonitor
+import com.civdevops.binancedemo.core.testing.fakes.FakeMarketFeed
+import com.civdevops.binancedemo.core.testing.fakes.FakeStartupProbe
+import com.civdevops.binancedemo.core.testing.fakes.InMemoryPortfolio
+import com.civdevops.binancedemo.core.testing.fakes.InMemoryUiSettings
+import com.civdevops.binancedemo.domain.config.StaticConfigRepository
+import com.civdevops.binancedemo.domain.portfolio.ValuationSnapshotter
+import com.civdevops.binancedemo.domain.session.SessionManager
+import com.civdevops.binancedemo.domain.startup.StartupCoordinator
+import com.civdevops.binancedemo.domain.testing.FakeClock
+import com.civdevops.binancedemo.domain.testing.InMemorySessionStore
+import com.civdevops.binancedemo.domain.testing.InMemoryValuationRepository
+import com.civdevops.binancedemo.domain.testing.SequentialIdGenerator
+import com.civdevops.binancedemo.domain.time.ServerClock
+import com.civdevops.binancedemo.domain.trading.MarketHaltTradingRules
+import com.civdevops.binancedemo.domain.trading.PlaceMarketOrderUseCase
+import com.civdevops.binancedemo.ui.common.ConnectionStatusSource
+import com.civdevops.binancedemo.ui.common.SessionWork
+import kotlinx.coroutines.CoroutineScope
+
+/** The app's domain graph on fakes, for ViewModel tests. */
+class TestGraph {
+    val clock = FakeClock()
+    val feed = FakeMarketFeed(clock)
+    val connectivity = FakeConnectivityMonitor()
+    val portfolio = InMemoryPortfolio()
+    val valuations = InMemoryValuationRepository()
+    val config = StaticConfigRepository()
+    val sessionStore = InMemorySessionStore()
+    val session = SessionManager(sessionStore, portfolio.profiles, config, SequentialIdGenerator("u"), clock)
+    val uiSettings = InMemoryUiSettings()
+    val probe = FakeStartupProbe()
+    val serverClock = ServerClock(clock, clock)
+    val rules = MarketHaltTradingRules({ feed.halted.value })
+    val placeOrder = PlaceMarketOrderUseCase(portfolio.store, valuations, rules, serverClock, clock)
+    val status = ConnectionStatusSource(feed, connectivity, clock)
+    var marketRestored = 0
+
+    val startup = StartupCoordinator(
+        session = session,
+        config = config,
+        connectivity = connectivity,
+        rateLimit = feed.rateLimit,
+        restoreMarket = { marketRestored++ },
+        probe = probe,
+    )
+
+    fun sessionWork(scope: CoroutineScope) =
+        SessionWork(scope, session, portfolio, feed, ValuationSnapshotter(valuations, clock, serverClock))
+}

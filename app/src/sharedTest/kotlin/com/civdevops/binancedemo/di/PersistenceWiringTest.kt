@@ -1,5 +1,6 @@
 package com.civdevops.binancedemo.di
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.civdevops.binancedemo.domain.money.Btc
 import com.civdevops.binancedemo.domain.money.Price
 import com.civdevops.binancedemo.domain.money.Usd
@@ -26,12 +27,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 
 /**
  * The assembled graph: the injected use case, repositories and clocks work together on the app's
  * database, and the order use case is one shared instance (one mutex, spec §4.3).
  */
 @HiltAndroidTest
+@RunWith(AndroidJUnit4::class)
 class PersistenceWiringTest {
 
     @get:Rule

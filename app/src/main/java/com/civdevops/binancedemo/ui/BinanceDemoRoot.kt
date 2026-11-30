@@ -1,59 +1,51 @@
 package com.civdevops.binancedemo.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import com.civdevops.binancedemo.R
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.civdevops.binancedemo.core.designsystem.format.MoneyFormatter
 import com.civdevops.binancedemo.core.designsystem.theme.BinanceDemoTheme
+import com.civdevops.binancedemo.domain.session.ThemeMode
+import com.civdevops.binancedemo.feature.splash.AppStage
+import com.civdevops.binancedemo.feature.splash.AppViewModel
+import com.civdevops.binancedemo.feature.splash.LoginScreen
+import com.civdevops.binancedemo.feature.splash.StartupWarningSheet
+import com.civdevops.binancedemo.ui.common.LocalMoneyFormatter
 
-/** Phase 0 placeholder. Replaced by the Splash → Login → Home navigation in Phase 4 (spec §1.2 P1). */
+/** Splash → Login → Home (spec §1.2 P1). Signing out returns to Login; Main is only built when signed in. */
 @Composable
-fun BinanceDemoRoot(modifier: Modifier = Modifier) {
-    Scaffold(modifier = modifier.fillMaxSize()) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            AssistChip(
-                onClick = {},
-                enabled = false,
-                label = { Text(stringResource(R.string.paper_trading_badge)) },
-            )
-            Text(
-                text = stringResource(R.string.placeholder_message),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        }
+fun BinanceDemoRoot(appViewModel: AppViewModel, formatter: MoneyFormatter) {
+    val state by appViewModel.state.collectAsStateWithLifecycle()
+    val dark = when (state.theme) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
     }
-}
+    CompositionLocalProvider(LocalMoneyFormatter provides formatter) {
+        BinanceDemoTheme(darkTheme = dark) {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Box(Modifier.fillMaxSize()) {
+                    when (val stage = state.stage) {
+                        // The system splash covers this until startup finishes (at most 3 s).
+                        AppStage.Starting -> Unit
 
-@Preview(showBackground = true)
-@Composable
-private fun BinanceDemoRootPreview() {
-    BinanceDemoTheme {
-        BinanceDemoRoot()
+                        AppStage.SignedOut -> LoginScreen(state.loginOptions, state.signingIn, appViewModel::startDemo)
+
+                        is AppStage.SignedIn -> MainScreen(stage.profile)
+                    }
+                }
+                val warning = state.warning
+                if (warning != null && state.stage != AppStage.Starting) {
+                    StartupWarningSheet(warning, state.retrying, appViewModel::retryCheck, appViewModel::dismissWarning)
+                }
+            }
+        }
     }
 }

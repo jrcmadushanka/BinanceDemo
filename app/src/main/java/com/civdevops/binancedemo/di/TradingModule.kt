@@ -1,18 +1,34 @@
 package com.civdevops.binancedemo.di
 
+import com.civdevops.binancedemo.core.designsystem.format.MoneyFormatter
+import com.civdevops.binancedemo.data.binance.MarketStartup
+import com.civdevops.binancedemo.domain.config.ConfigRepository
+import com.civdevops.binancedemo.domain.config.StaticConfigRepository
 import com.civdevops.binancedemo.domain.market.MarketRepository
+import com.civdevops.binancedemo.domain.network.ConnectivityMonitor
 import com.civdevops.binancedemo.domain.portfolio.ValuationRepository
+import com.civdevops.binancedemo.domain.portfolio.ValuationSnapshotter
+import com.civdevops.binancedemo.domain.profile.ProfileRepository
+import com.civdevops.binancedemo.domain.session.SessionManager
+import com.civdevops.binancedemo.domain.session.SessionStore
+import com.civdevops.binancedemo.domain.startup.StartupCoordinator
+import com.civdevops.binancedemo.domain.startup.StartupProbe
 import com.civdevops.binancedemo.domain.time.ElapsedClock
+import com.civdevops.binancedemo.domain.time.IdGenerator
 import com.civdevops.binancedemo.domain.time.ServerClock
+import com.civdevops.binancedemo.domain.time.WallClock
 import com.civdevops.binancedemo.domain.trading.MarketHaltTradingRules
 import com.civdevops.binancedemo.domain.trading.PlaceMarketOrder
 import com.civdevops.binancedemo.domain.trading.PlaceMarketOrderUseCase
 import com.civdevops.binancedemo.domain.trading.TradeStore
+import com.civdevops.binancedemo.domain.trading.TradingRules
 import com.civdevops.binancedemo.domain.trading.TradingRulesProvider
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import java.time.ZoneId
+import java.util.Locale
 import javax.inject.Singleton
 
 /** Use cases are plain domain classes wired here (spec §4.4 rule 9). */
@@ -20,14 +36,14 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object TradingModule {
 
-    /**
-     * The market halt is live (spec §7.2). The config flag (Phase 5) and the integrity state
-     * (Phase 6) join it; the use case already enforces every rule it returns.
-     */
+    /** The trading flag (config) and the market halt (spec §3 #7). Integrity joins in Phase 6. */
     @Provides
     @Singleton
-    fun provideTradingRules(market: MarketRepository): TradingRulesProvider =
-        MarketHaltTradingRules({ market.halted.value })
+    fun provideTradingRules(market: MarketRepository, config: ConfigRepository): TradingRulesProvider =
+        MarketHaltTradingRules(
+            halted = { market.halted.value },
+            base = { TradingRules(tradingEnabled = config.config.value.enableTrading) },
+        )
 
     /** A singleton, so every caller shares the order mutex (spec §4.3). */
     @Provides
@@ -39,4 +55,58 @@ object TradingModule {
         serverClock: ServerClock,
         elapsedClock: ElapsedClock,
     ): PlaceMarketOrder = PlaceMarketOrderUseCase(store, valuations, rules, serverClock, elapsedClock)
+
+    @Provides
+    @Singleton
+    fun provideSessionManager(
+        store: SessionStore,
+        profiles: ProfileRepository,
+        config: ConfigRepository,
+        ids: IdGenerator,
+        wallClock: WallClock,
+    ): SessionManager = SessionManager(store, profiles, config, ids, wallClock)
+
+    @Provides
+    @Singleton
+    @Suppress("LongParameterList")
+    fun provideStartupCoordinator(
+        session: SessionManager,
+        config: ConfigRepository,
+        connectivity: ConnectivityMonitor,
+        market: MarketRepository,
+        marketStartup: MarketStartup,
+        probe: StartupProbe,
+    ): StartupCoordinator = StartupCoordinator(
+        session = session,
+        config = config,
+        connectivity = connectivity,
+        rateLimit = market.rateLimit,
+        restoreMarket = { marketStartup.awaitStarted() },
+        probe = probe,
+    )
+
+    @Provides
+    @Singleton
+    fun provideSnapshotter(
+        valuations: ValuationRepository,
+        elapsed: ElapsedClock,
+        serverClock: ServerClock,
+    ): ValuationSnapshotter = ValuationSnapshotter(valuations, elapsed, serverClock)
+
+    /** Formats with the device locale (spec §10). */
+    @Provides
+    fun provideMoneyFormatter(): MoneyFormatter = MoneyFormatter(Locale.getDefault())
+
+    /** Display grouping uses the device time zone (spec §7.6). */
+    @Provides
+    fun provideZoneId(): ZoneId = ZoneId.systemDefault()
+}
+
+/** The app configuration. Phase 5 binds Remote Config here; UI tests bind a fake. */
+@Module
+@InstallIn(SingletonComponent::class)
+object ConfigModule {
+    @Provides
+    @Singleton
+    fun provideConfig(): ConfigRepository = StaticConfigRepository()
 }
