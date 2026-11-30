@@ -161,6 +161,13 @@ class RateLimitPolicyTest {
         assertEquals(cooling(60), RateLimitPolicy.onProbeResult(cooling(60), success = true, elapsed, wall))
     }
 
+    @Test
+    fun aStrayProbeResult_whenNoProbeWasSent_cannotReopen() {
+        val waiting = ProbeRequired(durationMs = 120_000, banned = false, probeInFlight = false)
+        assertEquals(waiting, RateLimitPolicy.onProbeResult(waiting, success = true, elapsed, wall))
+        assertEquals(waiting, RateLimitPolicy.onProbeResult(waiting, success = false, elapsed, wall))
+    }
+
     // --- Persistence across restarts and reboots ---
 
     @Test

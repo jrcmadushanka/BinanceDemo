@@ -62,7 +62,7 @@ class AmountInputTest {
 
     @Test
     fun parse_rejectsSignsSpacesLettersAndGrouping() {
-        listOf("-5", "+5", " 5", "5 ", "5a", "1,234.56", "1.2.3", "１２").forEach { input ->
+        listOf("-5", "+5", " 5", "5 ", "5a", "1.5a", "1.-5", "1,234.56", "1.2.3", "１２").forEach { input ->
             assertEquals("input '$input'", AmountParse.Invalid, AmountInput.parse(input, enUs, maxDecimals = 2))
         }
     }
