@@ -6,6 +6,7 @@ import com.civdevops.binancedemo.domain.money.Scales
 import com.civdevops.binancedemo.domain.money.Usd
 import com.civdevops.binancedemo.domain.money.decimal
 import com.civdevops.binancedemo.domain.money.divideFloor
+import io.kotest.common.ExperimentalKotest
 import io.kotest.property.Arb
 import io.kotest.property.PropTestConfig
 import io.kotest.property.arbitrary.bind
@@ -25,6 +26,7 @@ import org.junit.Test
  * Orders are sized as a fraction of the current balance (0–130%), so the runs mix fills,
  * insufficient-balance and below-minimum rejections.
  */
+@OptIn(ExperimentalKotest::class)
 class TradingEnginePropertyTest {
 
     private data class Step(val isBuy: Boolean, val basisPoints: Int, val priceCents: Long)
