@@ -4,6 +4,14 @@ import com.civdevops.binancedemo.domain.market.BINANCE_SERVER_TIME_SYNC_INTERVAL
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
+/** A persisted [ServerClock] sync. Valid only on the boot that recorded it ([bootCount]). */
+data class ClockSnapshot(
+    val serverTimeAtReceive: Long,
+    val elapsedAtReceive: Long,
+    val offsetMs: Long,
+    val bootCount: Int,
+)
+
 /** A server-time reading. [synced] is false when it fell back to the device's wall clock. */
 data class ServerTime(val millis: Long, val synced: Boolean)
 
@@ -54,6 +62,30 @@ class ServerClock(
         val current = state.value
         val sync = current.sync ?: return true
         return current.resyncRequested || elapsed.elapsedMillis() - sync.elapsedAtReceive >= syncIntervalMs
+    }
+
+    /** The current sync for persisting (spec §7.6), or null before the first sync. */
+    fun snapshot(bootCount: Int): ClockSnapshot? = state.value.sync?.let {
+        ClockSnapshot(it.serverTimeAtReceive, it.elapsedAtReceive, it.offsetMs, bootCount)
+    }
+
+    /**
+     * Restores a saved sync after a process restart. It is used only on the same boot (the monotonic
+     * clock restarts on reboot), only if it is not ahead of the monotonic clock, and never replaces a
+     * sync made in this process. Returns true if it was applied.
+     */
+    fun restore(snapshot: ClockSnapshot?, bootCount: Int): Boolean {
+        val unusable = snapshot == null ||
+            snapshot.bootCount != bootCount ||
+            snapshot.elapsedAtReceive > elapsed.elapsedMillis()
+        if (unusable) return false
+        val sync = Sync(snapshot.serverTimeAtReceive, snapshot.elapsedAtReceive, snapshot.offsetMs)
+        var applied = false
+        state.update { current ->
+            applied = current.sync == null
+            if (applied) current.copy(sync = sync) else current
+        }
+        return applied
     }
 
     /** Asks for a fresh sync, e.g. on `ACTION_TIME_CHANGED`, while keeping the current reading. */

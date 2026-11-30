@@ -95,4 +95,67 @@ class ServerClockTest {
         clock.advance(1)
         assertTrue(defaultClock.needsSync())
     }
+
+    // --- snapshot / restore (spec Phase 2: the sync survives a process restart on the same boot) ---
+
+    @Test
+    fun snapshot_isNull_beforeTheFirstSync() {
+        assertNull(serverClock.snapshot(bootCount = 3))
+    }
+
+    @Test
+    fun snapshot_carriesTheSyncAndTheBootCount() {
+        syncOnce()
+        assertEquals(
+            ClockSnapshot(serverTimeAtReceive = 1_000_100L, elapsedAtReceive = 700L, offsetMs = 1_100L, bootCount = 3),
+            serverClock.snapshot(bootCount = 3),
+        )
+    }
+
+    @Test
+    fun restore_onTheSameBoot_continuesFromTheSavedSync() {
+        syncOnce()
+        val saved = serverClock.snapshot(bootCount = 3)
+        clock.advance(60_000) // the process restarts a minute later
+
+        val restarted = ServerClock(wall = clock, elapsed = clock, syncIntervalMs = 1_800_000L)
+        assertTrue(restarted.restore(saved, bootCount = 3))
+
+        assertEquals(ServerTime(millis = 1_060_100L, synced = true), restarted.now())
+        assertEquals(1_100L, restarted.offsetMs)
+        assertFalse(restarted.needsSync())
+        clock.advance(1_740_000) // 30 minutes after the original sync
+        assertTrue(restarted.needsSync())
+    }
+
+    @Test
+    fun restore_afterAReboot_isIgnored() {
+        syncOnce()
+        val saved = serverClock.snapshot(bootCount = 3)
+
+        val restarted = ServerClock(wall = clock, elapsed = clock)
+        assertFalse(restarted.restore(saved, bootCount = 4))
+        assertEquals(ServerTime(millis = 999_000L, synced = false), restarted.now())
+    }
+
+    @Test
+    fun restore_fromTheFutureOfTheMonotonicClock_isIgnored() {
+        val saved =
+            ClockSnapshot(serverTimeAtReceive = 5_000_000L, elapsedAtReceive = 701L, offsetMs = 0L, bootCount = 3)
+        assertFalse(serverClock.restore(saved, bootCount = 3))
+        assertNull(serverClock.offsetMs)
+    }
+
+    @Test
+    fun restore_neverReplacesALiveSync() {
+        syncOnce()
+        val older = ClockSnapshot(serverTimeAtReceive = 5L, elapsedAtReceive = 1L, offsetMs = 7L, bootCount = 3)
+        assertFalse(serverClock.restore(older, bootCount = 3))
+        assertEquals(1_100L, serverClock.offsetMs)
+    }
+
+    @Test
+    fun restore_ofNothing_isFalse() {
+        assertFalse(serverClock.restore(null, bootCount = 3))
+    }
 }

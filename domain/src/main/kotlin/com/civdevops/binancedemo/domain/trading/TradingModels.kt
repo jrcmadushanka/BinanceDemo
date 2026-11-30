@@ -60,6 +60,9 @@ sealed interface OrderError {
     data object TradingDisabled : OrderError
     data object MarketHalted : OrderError
     data object IntegrityLocked : OrderError
+
+    /** No signed-in profile, or its wallet does not exist (spec §3 #7, first gate). */
+    data object NoProfile : OrderError
     data object Persistence : OrderError
 }
 
