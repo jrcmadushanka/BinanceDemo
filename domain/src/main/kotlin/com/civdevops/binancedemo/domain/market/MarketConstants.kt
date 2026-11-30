@@ -32,5 +32,11 @@ const val PRICE_CHANGE_WARN_PERCENT = 0.5
 /** Binance's default REQUEST_WEIGHT limit per minute when exchangeInfo has not been read yet (spec §7.4). */
 const val BINANCE_DEFAULT_WEIGHT_LIMIT_PER_MINUTE = 6_000
 
+/**
+ * Upper bound for a cooldown that keeps doubling after failed probes (spec §7.4 says "double", with
+ * no limit). Without a cap, a few failures would pause market data for days.
+ */
+const val BINANCE_MAX_COOLDOWN_MS = 24L * 60L * 60L * 1_000L
+
 /** Length of the WebSocket attempt-budget window (spec §7.4: attempts per 5 minutes). */
 const val BINANCE_WS_ATTEMPT_WINDOW_MS = 5L * 60L * 1_000L
