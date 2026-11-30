@@ -33,6 +33,12 @@ fun Decimal.floorTo(scale: Int): Decimal = setScale(scale, RoundingMode.FLOOR)
 /** Rounds towards positive infinity at [scale] decimal places. */
 fun Decimal.ceilTo(scale: Int): Decimal = setScale(scale, RoundingMode.CEILING)
 
+/**
+ * Rescales to [scale] without rounding. Throws [ArithmeticException] if that would lose digits, so
+ * money values can never be rounded silently.
+ */
+fun Decimal.withScaleExact(scale: Int): Decimal = setScale(scale, RoundingMode.UNNECESSARY)
+
 /** `this / divisor`, rounded towards negative infinity at [scale] decimal places. */
 fun Decimal.divideFloor(divisor: Decimal, scale: Int): Decimal = divide(divisor, scale, RoundingMode.FLOOR)
 
@@ -41,3 +47,6 @@ fun Decimal.toPlain(): String = toPlainString()
 
 /** True when the value is strictly greater than zero. */
 val Decimal.isPositive: Boolean get() = signum() > 0
+
+/** True when the value is strictly less than zero. */
+val Decimal.isNegative: Boolean get() = signum() < 0
