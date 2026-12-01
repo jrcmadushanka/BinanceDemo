@@ -52,6 +52,17 @@ class PortfolioMathTest {
     }
 
     @Test
+    fun theBtcValue_roundsDownToTheCent_likeASell() {
+        // 0.00012345 × 65,432.10 = 8.0775927... → $8.07, never $8.08.
+        val wallet = Wallet("p", Usd.parse("100.00"), Btc.parse("0.00012345"), 1)
+
+        val summary = PortfolioMath.summary(wallet, Price.parse("65432.10"), initial, emptyList())
+
+        assertEquals(Usd.parse("8.07"), summary.btcValue)
+        assertEquals(Usd.parse("108.07"), summary.total)
+    }
+
+    @Test
     fun aGainOrLoss_isAgainstTheInitialCredit() {
         val wallet = Wallet("p", Usd.parse("9000.00"), Btc.parse("0.02"), 1)
 
