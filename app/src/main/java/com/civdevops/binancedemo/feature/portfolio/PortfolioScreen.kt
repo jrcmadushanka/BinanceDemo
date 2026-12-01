@@ -75,6 +75,7 @@ fun PortfolioScreen(viewModel: PortfolioViewModel = hiltViewModel()) {
                 )
             }
         }
+        PortfolioHistorySection()
         // Allocation bar: USD vs BTC by value (spec §6.7), with a text description for TalkBack.
         val usdShare = summary.usdShare.toFloat().coerceIn(0f, 1f)
         Text(stringResource(R.string.allocation), style = MaterialTheme.typography.titleMedium)

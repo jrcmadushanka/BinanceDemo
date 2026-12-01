@@ -7,6 +7,8 @@ import com.civdevops.binancedemo.data.binance.BinanceGateway
 import com.civdevops.binancedemo.data.binance.BinanceHosts
 import com.civdevops.binancedemo.data.binance.BinanceRestApi
 import com.civdevops.binancedemo.data.binance.BinanceStartupProbe
+import com.civdevops.binancedemo.data.binance.HistoryCandleRepository
+import com.civdevops.binancedemo.data.binance.KlinesFetcher
 import com.civdevops.binancedemo.data.binance.MarketStartup
 import com.civdevops.binancedemo.data.binance.MarketStreamManager
 import com.civdevops.binancedemo.data.binance.okhttp.BinanceOkHttp
@@ -19,8 +21,10 @@ import com.civdevops.binancedemo.data.platform.TimeChangeObserver
 import com.civdevops.binancedemo.domain.market.CandleCache
 import com.civdevops.binancedemo.domain.market.MarketRepository
 import com.civdevops.binancedemo.domain.market.ratelimit.CooldownStore
+import com.civdevops.binancedemo.domain.market.ratelimit.RateLimitState
 import com.civdevops.binancedemo.domain.network.AppForeground
 import com.civdevops.binancedemo.domain.network.ConnectivityMonitor
+import com.civdevops.binancedemo.domain.portfolio.HistoryCandleSource
 import com.civdevops.binancedemo.domain.startup.StartupProbe
 import com.civdevops.binancedemo.domain.time.BootCounter
 import com.civdevops.binancedemo.domain.time.ClockStore
@@ -118,6 +122,16 @@ object MarketModule {
         rest: BinanceRestApi,
         stream: MarketStreamManager,
     ): MarketStartup = MarketStartup(scope, gateway, rest, stream)
+
+    /** Portfolio history klines (spec §6.13): via the gateway; cache only while rate limited or blocked. */
+    @Provides
+    @Singleton
+    fun provideHistoryCandles(gateway: BinanceGateway, rest: BinanceRestApi, cache: CandleCache): HistoryCandleSource =
+        HistoryCandleRepository(
+            fetcher = KlinesFetcher { interval, limit, startTime -> rest.klines(interval, limit, startTime) },
+            cache = cache,
+            paused = { gateway.rateLimit.value != RateLimitState.Open || gateway.restriction.value != null },
+        )
 
     @Provides
     fun provideTimeChangeObserver(@ApplicationContext context: Context): TimeChangeObserver =
