@@ -13,9 +13,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.civdevops.binancedemo.core.designsystem.format.MoneyFormatter
 import com.civdevops.binancedemo.core.designsystem.theme.BinanceDemoTheme
 import com.civdevops.binancedemo.domain.session.ThemeMode
+import com.civdevops.binancedemo.feature.auth.LoginRoute
 import com.civdevops.binancedemo.feature.splash.AppStage
 import com.civdevops.binancedemo.feature.splash.AppViewModel
-import com.civdevops.binancedemo.feature.splash.LoginScreen
 import com.civdevops.binancedemo.feature.splash.StartupWarningSheet
 import com.civdevops.binancedemo.ui.common.LocalMoneyFormatter
 
@@ -36,7 +36,7 @@ fun BinanceDemoRoot(appViewModel: AppViewModel, formatter: MoneyFormatter) {
                         // The system splash covers this until startup finishes (at most 3 s).
                         AppStage.Starting -> Unit
 
-                        AppStage.SignedOut -> LoginScreen(state.loginOptions, state.signingIn, appViewModel::startDemo)
+                        AppStage.SignedOut -> LoginRoute()
 
                         is AppStage.SignedIn -> MainScreen(stage.profile)
                     }

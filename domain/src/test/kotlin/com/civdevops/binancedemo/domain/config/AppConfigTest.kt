@@ -39,14 +39,29 @@ class AppConfigTest {
     fun loginOptions_followTheFlags_andTheBuild() {
         val all = AppConfig()
 
-        assertEquals(setOf(LoginOption.DEMO), LoginOptions.visible(all, firebaseAvailable = false))
+        assertEquals(
+            setOf(LoginOption.DEMO),
+            LoginOptions.visible(all, emailAvailable = false, googleAvailable = false),
+        )
         assertEquals(
             setOf(LoginOption.DEMO, LoginOption.EMAIL, LoginOption.GOOGLE),
-            LoginOptions.visible(all, firebaseAvailable = true),
+            LoginOptions.visible(all, emailAvailable = true, googleAvailable = true),
         )
         assertEquals(
             setOf(LoginOption.EMAIL),
-            LoginOptions.visible(all.copy(allowDemoUsers = false, allowGoogleLogin = false), firebaseAvailable = true),
+            LoginOptions.visible(
+                all.copy(allowDemoUsers = false, allowGoogleLogin = false),
+                emailAvailable = true,
+                googleAvailable = true,
+            ),
+        )
+    }
+
+    @Test
+    fun google_isHidden_whenTheBuildHasNoGoogleClientId_evenWithFirebase() {
+        assertEquals(
+            setOf(LoginOption.DEMO, LoginOption.EMAIL),
+            LoginOptions.visible(AppConfig(), emailAvailable = true, googleAvailable = false),
         )
     }
 
@@ -54,11 +69,11 @@ class AppConfigTest {
     fun withEveryOptionOff_theDemoIsShownAnyway() {
         val none = AppConfig(allowDemoUsers = false, allowEmailLogin = false, allowGoogleLogin = false)
 
-        assertEquals(setOf(LoginOption.DEMO), LoginOptions.visible(none, firebaseAvailable = true))
+        assertEquals(setOf(LoginOption.DEMO), LoginOptions.visible(none, emailAvailable = true, googleAvailable = true))
         assertEquals(
             "demo off, no Firebase in this build",
             setOf(LoginOption.DEMO),
-            LoginOptions.visible(AppConfig(allowDemoUsers = false), firebaseAvailable = false),
+            LoginOptions.visible(AppConfig(allowDemoUsers = false), emailAvailable = false, googleAvailable = false),
         )
     }
 }

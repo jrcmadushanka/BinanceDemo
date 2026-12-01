@@ -2,8 +2,10 @@ package com.civdevops.binancedemo.di
 
 import com.civdevops.binancedemo.core.designsystem.format.MoneyFormatter
 import com.civdevops.binancedemo.data.binance.MarketStartup
+import com.civdevops.binancedemo.domain.auth.AccountAuth
+import com.civdevops.binancedemo.domain.auth.AuthRepository
 import com.civdevops.binancedemo.domain.config.ConfigRepository
-import com.civdevops.binancedemo.domain.config.StaticConfigRepository
+import com.civdevops.binancedemo.domain.config.ConfigStartup
 import com.civdevops.binancedemo.domain.market.MarketRepository
 import com.civdevops.binancedemo.domain.network.ConnectivityMonitor
 import com.civdevops.binancedemo.domain.portfolio.ValuationRepository
@@ -58,13 +60,19 @@ object TradingModule {
 
     @Provides
     @Singleton
+    @Suppress("LongParameterList")
     fun provideSessionManager(
         store: SessionStore,
         profiles: ProfileRepository,
         config: ConfigRepository,
         ids: IdGenerator,
         wallClock: WallClock,
-    ): SessionManager = SessionManager(store, profiles, config, ids, wallClock)
+        auth: AuthRepository,
+    ): SessionManager = SessionManager(store, profiles, config, ids, wallClock, auth)
+
+    @Provides
+    @Singleton
+    fun provideAccountAuth(auth: AuthRepository, session: SessionManager): AccountAuth = AccountAuth(auth, session)
 
     @Provides
     @Singleton
@@ -76,6 +84,7 @@ object TradingModule {
         market: MarketRepository,
         marketStartup: MarketStartup,
         probe: StartupProbe,
+        configStartup: ConfigStartup,
     ): StartupCoordinator = StartupCoordinator(
         session = session,
         config = config,
@@ -83,6 +92,7 @@ object TradingModule {
         rateLimit = market.rateLimit,
         restoreMarket = { marketStartup.awaitStarted() },
         probe = probe,
+        prepareConfig = configStartup::prepare,
     )
 
     @Provides
@@ -100,13 +110,4 @@ object TradingModule {
     /** Display grouping uses the device time zone (spec §7.6). */
     @Provides
     fun provideZoneId(): ZoneId = ZoneId.systemDefault()
-}
-
-/** The app configuration. Phase 5 binds Remote Config here; UI tests bind a fake. */
-@Module
-@InstallIn(SingletonComponent::class)
-object ConfigModule {
-    @Provides
-    @Singleton
-    fun provideConfig(): ConfigRepository = StaticConfigRepository()
 }

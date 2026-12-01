@@ -68,6 +68,12 @@ kover {
                     "*\$\$serializer",
                     "*.BuildConfig",
                     "*ComposableSingletons*",
+                    // Thin Firebase SDK adapters: their mapping logic lives in tested FirebaseAuthErrors.
+                    "com.civdevops.binancedemo.data.auth.FirebaseAuthRepository",
+                    "com.civdevops.binancedemo.data.auth.FirebaseAuthRepository\$*",
+                    "com.civdevops.binancedemo.data.config.FirebaseConfigSource",
+                    "com.civdevops.binancedemo.data.config.FirebaseConfigSource\$*",
+                    "com.civdevops.binancedemo.data.crash.CrashlyticsReporter",
                 )
                 annotatedBy(
                     "androidx.compose.runtime.Composable",

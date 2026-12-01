@@ -2,11 +2,13 @@ package com.civdevops.binancedemo.domain.startup
 
 import com.civdevops.binancedemo.domain.config.AppConfig
 import com.civdevops.binancedemo.domain.config.StaticConfigRepository
+import com.civdevops.binancedemo.domain.market.BINANCE_STARTUP_CHECK_TIMEOUT_MS
 import com.civdevops.binancedemo.domain.market.ratelimit.RateLimitState
 import com.civdevops.binancedemo.domain.network.ConnectivityMonitor
 import com.civdevops.binancedemo.domain.network.NetworkStatus
 import com.civdevops.binancedemo.domain.network.NetworkTransport
 import com.civdevops.binancedemo.domain.session.SessionManager
+import com.civdevops.binancedemo.domain.testing.FakeAuthRepository
 import com.civdevops.binancedemo.domain.testing.FakeClock
 import com.civdevops.binancedemo.domain.testing.InMemoryProfileRepository
 import com.civdevops.binancedemo.domain.testing.InMemorySessionStore
@@ -29,10 +31,19 @@ class StartupCoordinatorTest {
     private val rateLimit = MutableStateFlow<RateLimitState>(RateLimitState.Open)
     private val config = StaticConfigRepository()
     private val profiles = InMemoryProfileRepository()
-    private val session = SessionManager(InMemorySessionStore(), profiles, config, SequentialIdGenerator(), FakeClock())
+    private val session =
+        SessionManager(
+            InMemorySessionStore(),
+            profiles,
+            config,
+            SequentialIdGenerator(),
+            FakeClock(),
+            FakeAuthRepository(),
+        )
     private var probes = 0
     private var marketRestored = false
     private var probeResult: suspend () -> ProbeResult = { ProbeResult.Ok }
+    private var prepareConfig: suspend () -> Unit = {}
 
     private fun TestScope.coordinator() = StartupCoordinator(
         session = session,
@@ -46,7 +57,32 @@ class StartupCoordinatorTest {
             probes++
             probeResult()
         },
+        prepareConfig = { prepareConfig() },
     )
+
+    @Test
+    fun theCachedConfig_isActivatedBeforeTheProbeDecision() = runTest {
+        // The cached remote config turns the startup ping off (spec §6.1 steps 2 and 6).
+        prepareConfig = {
+            delay(500)
+            config.update(AppConfig(pingBinanceOnStart = false))
+        }
+
+        val result = coordinator().run()
+
+        assertEquals(StartupResult(profile = null, warning = null), result)
+        assertEquals("no ping: the activated config said so", 0, probes)
+    }
+
+    @Test
+    fun aSlowConfigActivation_isStillBoundedByTheStartupTimeout() = runTest {
+        prepareConfig = { awaitCancellation() }
+
+        val result = coordinator().run()
+
+        assertEquals(ProbeResult.Unreachable, result.warning)
+        assertEquals(BINANCE_STARTUP_CHECK_TIMEOUT_MS, currentTime)
+    }
 
     @Test
     fun aHealthyStart_hasNoWarning_andNoProfileUntilSignIn() = runTest {

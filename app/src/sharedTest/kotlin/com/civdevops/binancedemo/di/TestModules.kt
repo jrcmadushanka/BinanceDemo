@@ -17,16 +17,22 @@ import com.civdevops.binancedemo.data.di.MarketStateStore
 import com.civdevops.binancedemo.data.di.MarketStateStoreModule
 import com.civdevops.binancedemo.data.di.SessionModule
 import com.civdevops.binancedemo.data.di.StartupProbeModule
+import com.civdevops.binancedemo.domain.auth.AuthRepository
 import com.civdevops.binancedemo.domain.config.ConfigRepository
+import com.civdevops.binancedemo.domain.config.ConfigStartup
 import com.civdevops.binancedemo.domain.config.StaticConfigRepository
+import com.civdevops.binancedemo.domain.diagnostics.CrashReporter
 import com.civdevops.binancedemo.domain.market.MarketRepository
 import com.civdevops.binancedemo.domain.network.AppForeground
 import com.civdevops.binancedemo.domain.network.ConnectivityMonitor
 import com.civdevops.binancedemo.domain.session.SessionStore
 import com.civdevops.binancedemo.domain.session.UiSettingsStore
 import com.civdevops.binancedemo.domain.startup.StartupProbe
+import com.civdevops.binancedemo.domain.testing.FakeAuthRepository
 import com.civdevops.binancedemo.domain.testing.InMemorySessionStore
+import com.civdevops.binancedemo.domain.testing.RecordingCrashReporter
 import com.civdevops.binancedemo.domain.time.ElapsedClock
+import com.civdevops.binancedemo.feature.auth.GoogleIdTokenSource
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -86,6 +92,39 @@ object TestConfigModule {
 
     @Provides
     fun bindConfig(config: StaticConfigRepository): ConfigRepository = config
+
+    @Provides
+    fun provideConfigStartup(): ConfigStartup = ConfigStartup {}
+}
+
+/** Firebase is replaced by fakes (spec §11.3): accounts live in memory, Google returns a scripted token. */
+@Module
+@TestInstallIn(components = [SingletonComponent::class], replaces = [AuthModule::class])
+object TestAuthModule {
+    @Provides
+    @Singleton
+    fun provideFakeAuth(): FakeAuthRepository = FakeAuthRepository()
+
+    @Provides
+    fun bindAuth(fake: FakeAuthRepository): AuthRepository = fake
+
+    @Provides
+    @Singleton
+    fun provideFakeGoogle(): FakeGoogleSignIn = FakeGoogleSignIn()
+
+    @Provides
+    fun bindGoogle(fake: FakeGoogleSignIn): GoogleIdTokenSource = fake
+}
+
+@Module
+@TestInstallIn(components = [SingletonComponent::class], replaces = [DiagnosticsModule::class])
+object TestDiagnosticsModule {
+    @Provides
+    @Singleton
+    fun provideReporter(): RecordingCrashReporter = RecordingCrashReporter()
+
+    @Provides
+    fun bindReporter(reporter: RecordingCrashReporter): CrashReporter = reporter
 }
 
 @Module

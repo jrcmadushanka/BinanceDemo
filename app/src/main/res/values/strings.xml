@@ -43,6 +43,30 @@
     <string name="login_subtitle">Practise trading Bitcoin with live prices and a simulated wallet.</string>
     <string name="login_demo">Try the demo</string>
     <string name="login_demo_detail">No account needed. Your demo wallet stays on this device.</string>
+    <string name="login_email">Email</string>
+    <string name="login_password">Password</string>
+    <string name="login_password_hint">At least 8 characters</string>
+    <string name="login_show_password">Show</string>
+    <string name="login_hide_password">Hide</string>
+    <string name="login_sign_in">Sign in</string>
+    <string name="login_create_account">Create account</string>
+    <string name="login_need_account">Create an account</string>
+    <string name="login_have_account">I have an account</string>
+    <string name="login_forgot_password">Forgot password?</string>
+    <string name="login_reset_sent">If an account exists for this email, a reset link is on its way.</string>
+    <string name="login_google">Continue with Google</string>
+    <string name="auth_error_invalid_email">Enter a valid email address</string>
+    <string name="auth_error_weak_password">Use at least 8 characters</string>
+    <string name="auth_error_invalid_credentials">Wrong email or password</string>
+    <string name="auth_error_user_not_found">No account uses this email</string>
+    <string name="auth_error_user_disabled">This account has been disabled</string>
+    <string name="auth_error_email_in_use">An account already uses this email. Sign in instead.</string>
+    <string name="auth_error_network">No connection. Check your internet and try again.</string>
+    <string name="auth_error_too_many_requests">Too many attempts. Wait a moment and try again.</string>
+    <string name="auth_error_cancelled">Sign-in cancelled</string>
+    <string name="auth_error_no_credentials">No Google account is set up on this device</string>
+    <string name="auth_error_not_configured">This sign-in option isn\'t available in this build</string>
+    <string name="auth_error_unknown">Sign-in failed. Try again.</string>
 
     <!-- Home -->
     <string name="home_greeting">Hello, %1$s</string>
@@ -144,6 +168,10 @@
     <!-- Settings -->
     <string name="settings_profile">Profile</string>
     <string name="settings_profile_demo">Demo profile</string>
+    <string name="settings_email_verified">Email verified</string>
+    <string name="settings_email_unverified">Email not verified. Verifying is optional; trading works either way.</string>
+    <string name="settings_resend_verification">Send verification email</string>
+    <string name="settings_verification_sent">Verification email sent</string>
     <string name="sign_out">Sign out</string>
     <string name="settings_theme">Theme</string>
     <string name="theme_system">System</string>

@@ -51,6 +51,7 @@ fun SettingsScreen(profile: Profile, viewModel: SettingsViewModel = hiltViewMode
             },
             style = MaterialTheme.typography.bodyLarge,
         )
+        state.verification?.let { EmailVerificationRow(it, viewModel::resendVerification) }
         OutlinedButton(onClick = viewModel::signOut, modifier = Modifier.testTag(SIGN_OUT_TAG)) {
             Text(stringResource(R.string.sign_out))
         }
@@ -124,5 +125,24 @@ private fun Line(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value)
+    }
+}
+
+/** Email verification is optional (spec §6.2): it never gates trading. */
+@Composable
+private fun EmailVerificationRow(verification: EmailVerification, onResend: () -> Unit) {
+    val status = if (verification.verified) R.string.settings_email_verified else R.string.settings_email_unverified
+    Text(stringResource(status), style = MaterialTheme.typography.bodyMedium)
+    when {
+        verification.verified -> Unit
+
+        verification.sent -> Text(
+            stringResource(R.string.settings_verification_sent),
+            style = MaterialTheme.typography.bodySmall,
+        )
+
+        else -> OutlinedButton(onClick = onResend, enabled = !verification.sending) {
+            Text(stringResource(R.string.settings_resend_verification))
+        }
     }
 }

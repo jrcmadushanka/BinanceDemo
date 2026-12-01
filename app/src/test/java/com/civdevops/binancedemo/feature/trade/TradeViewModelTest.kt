@@ -10,6 +10,7 @@ import com.civdevops.binancedemo.domain.money.Btc
 import com.civdevops.binancedemo.domain.money.Price
 import com.civdevops.binancedemo.domain.money.Usd
 import com.civdevops.binancedemo.domain.session.SessionManager
+import com.civdevops.binancedemo.domain.testing.FakeAuthRepository
 import com.civdevops.binancedemo.domain.testing.FakeClock
 import com.civdevops.binancedemo.domain.testing.InMemorySessionStore
 import com.civdevops.binancedemo.domain.testing.InMemoryValuationRepository
@@ -45,7 +46,14 @@ class TradeViewModelTest {
     private val portfolio = InMemoryPortfolio()
     private val config = StaticConfigRepository()
     private val session =
-        SessionManager(InMemorySessionStore(), portfolio.profiles, config, SequentialIdGenerator("u"), clock)
+        SessionManager(
+            InMemorySessionStore(),
+            portfolio.profiles,
+            config,
+            SequentialIdGenerator("u"),
+            clock,
+            FakeAuthRepository(),
+        )
     private val rules = MarketHaltTradingRules({ feed.halted.value })
     private val placeOrder =
         PlaceMarketOrderUseCase(portfolio.store, InMemoryValuationRepository(), rules, ServerClock(clock, clock), clock)

@@ -5,10 +5,12 @@ import com.civdevops.binancedemo.core.testing.fakes.FakeMarketFeed
 import com.civdevops.binancedemo.core.testing.fakes.FakeStartupProbe
 import com.civdevops.binancedemo.core.testing.fakes.InMemoryPortfolio
 import com.civdevops.binancedemo.core.testing.fakes.InMemoryUiSettings
+import com.civdevops.binancedemo.domain.auth.AccountAuth
 import com.civdevops.binancedemo.domain.config.StaticConfigRepository
 import com.civdevops.binancedemo.domain.portfolio.ValuationSnapshotter
 import com.civdevops.binancedemo.domain.session.SessionManager
 import com.civdevops.binancedemo.domain.startup.StartupCoordinator
+import com.civdevops.binancedemo.domain.testing.FakeAuthRepository
 import com.civdevops.binancedemo.domain.testing.FakeClock
 import com.civdevops.binancedemo.domain.testing.InMemorySessionStore
 import com.civdevops.binancedemo.domain.testing.InMemoryValuationRepository
@@ -29,7 +31,9 @@ class TestGraph {
     val valuations = InMemoryValuationRepository()
     val config = StaticConfigRepository()
     val sessionStore = InMemorySessionStore()
-    val session = SessionManager(sessionStore, portfolio.profiles, config, SequentialIdGenerator("u"), clock)
+    val auth = FakeAuthRepository()
+    val session = SessionManager(sessionStore, portfolio.profiles, config, SequentialIdGenerator("u"), clock, auth)
+    val accounts = AccountAuth(auth, session)
     val uiSettings = InMemoryUiSettings()
     val probe = FakeStartupProbe()
     val serverClock = ServerClock(clock, clock)

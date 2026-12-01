@@ -2,7 +2,6 @@ package com.civdevops.binancedemo.feature
 
 import com.civdevops.binancedemo.core.testing.MainDispatcherRule
 import com.civdevops.binancedemo.domain.config.AppConfig
-import com.civdevops.binancedemo.domain.config.LoginOption
 import com.civdevops.binancedemo.domain.market.ConnectionStatus
 import com.civdevops.binancedemo.domain.market.StreamState
 import com.civdevops.binancedemo.domain.market.SuspendReason
@@ -70,8 +69,7 @@ class ScreenViewModelsTest {
 
     // App / splash
 
-    private fun TestScope.app() =
-        AppViewModel(g.startup, g.session, g.uiSettings, g.config, g.sessionWork(backgroundScope))
+    private fun TestScope.app() = AppViewModel(g.startup, g.session, g.uiSettings, g.sessionWork(backgroundScope))
 
     @Test
     fun app_startsSignedOut_thenTheDemoSignsIn_andSignOutReturnsToLogin() = runTest {
@@ -79,10 +77,9 @@ class ScreenViewModelsTest {
         settle()
         assertEquals(AppStage.SignedOut, vm.state.value.stage)
         assertFalse(vm.isStarting)
-        assertEquals(setOf(LoginOption.DEMO), vm.state.value.loginOptions)
         assertEquals(1, g.marketRestored)
 
-        vm.startDemo()
+        g.session.startDemo()
         settle()
         val stage = vm.state.value.stage as AppStage.SignedIn
         assertEquals(Usd.parse("10000.00"), stage.profile.initialUsd)
@@ -133,8 +130,8 @@ class ScreenViewModelsTest {
         val vm = app()
         settle()
 
-        vm.startDemo()
-        vm.startDemo()
+        g.session.startDemo()
+        g.session.startDemo()
         settle()
 
         assertEquals(Usd.parse("1000.00"), (vm.state.value.stage as AppStage.SignedIn).profile.initialUsd)

@@ -32,6 +32,15 @@ dependencies {
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.core.ktx)
 
+    // Firebase is always on the classpath; Hilt only binds the adapters when the build has a
+    // google-services.json (spec §9.6), so a clean clone never initialises Firebase.
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.config)
+    implementation(libs.firebase.crashlytics)
+    implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.androidx.credentials)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)

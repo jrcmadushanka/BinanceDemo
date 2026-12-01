@@ -2,9 +2,6 @@ package com.civdevops.binancedemo.feature.splash
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.civdevops.binancedemo.domain.config.ConfigRepository
-import com.civdevops.binancedemo.domain.config.LoginOption
-import com.civdevops.binancedemo.domain.config.LoginOptions
 import com.civdevops.binancedemo.domain.profile.Profile
 import com.civdevops.binancedemo.domain.session.SessionManager
 import com.civdevops.binancedemo.domain.session.ThemeMode
@@ -37,8 +34,6 @@ data class AppUiState(
     /** A non-blocking startup warning (spec §6.1); null when there is none or it was dismissed. */
     val warning: ProbeResult? = null,
     val retrying: Boolean = false,
-    val signingIn: Boolean = false,
-    val loginOptions: Set<LoginOption> = setOf(LoginOption.DEMO),
     val theme: ThemeMode = ThemeMode.DARK,
 )
 
@@ -51,7 +46,6 @@ class AppViewModel @Inject constructor(
     private val startup: StartupCoordinator,
     private val session: SessionManager,
     private val uiSettings: UiSettingsStore,
-    config: ConfigRepository,
     sessionWork: SessionWork,
 ) : ViewModel() {
 
@@ -59,7 +53,6 @@ class AppViewModel @Inject constructor(
         val started: Boolean = false,
         val warning: ProbeResult? = null,
         val retrying: Boolean = false,
-        val signingIn: Boolean = false,
     )
 
     private val local = MutableStateFlow(Local())
@@ -68,8 +61,7 @@ class AppViewModel @Inject constructor(
         local,
         session.activeProfile,
         uiSettings.themeMode,
-        config.config,
-    ) { local, profile, theme, appConfig ->
+    ) { local, profile, theme ->
         AppUiState(
             stage = when {
                 !local.started -> AppStage.Starting
@@ -78,9 +70,6 @@ class AppViewModel @Inject constructor(
             },
             warning = local.warning,
             retrying = local.retrying,
-            signingIn = local.signingIn,
-            // Email and Google arrive with Firebase in Phase 5; this build has no Firebase.
-            loginOptions = LoginOptions.visible(appConfig, firebaseAvailable = false),
             theme = theme,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUiState())
@@ -92,19 +81,6 @@ class AppViewModel @Inject constructor(
         viewModelScope.launch {
             val result = startup.run()
             local.update { it.copy(started = true, warning = result.warning) }
-        }
-    }
-
-    /** "Try the demo" (spec §6.2). */
-    fun startDemo() {
-        if (local.value.signingIn) return
-        local.update { it.copy(signingIn = true) }
-        viewModelScope.launch {
-            try {
-                session.startDemo()
-            } finally {
-                local.update { it.copy(signingIn = false) }
-            }
         }
     }
 

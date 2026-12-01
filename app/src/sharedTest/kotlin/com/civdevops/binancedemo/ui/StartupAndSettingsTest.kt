@@ -90,7 +90,7 @@ class StartupAndSettingsTest {
     }
 
     @Test
-    fun aProbeFailure_showsTheWarningSheet_retryReprobes_andContinueReachesLogin() {
+    fun u1_aProbeFailure_showsTheWarningSheet_retryReprobes_andContinueReachesLogin() {
         probe.result = ProbeResult.Unreachable
         launch()
 

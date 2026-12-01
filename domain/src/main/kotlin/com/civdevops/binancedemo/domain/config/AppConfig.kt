@@ -29,8 +29,8 @@ data class AppConfig(
 ) {
     companion object {
         val DEFAULT_CREDIT: Usd = Usd.parse("10000.00")
-        private val MIN_CREDIT: Decimal = decimal("100")
-        private val MAX_CREDIT: Decimal = decimal("1000000")
+        internal val MIN_CREDIT: Decimal = decimal("100")
+        internal val MAX_CREDIT: Decimal = decimal("1000000")
 
         /**
          * `INITIAL_DEMO_CREDIT_USD` clamped to 100–1,000,000 and floored to the cent. A missing or
@@ -53,7 +53,7 @@ interface ConfigRepository {
     val config: StateFlow<AppConfig>
 }
 
-/** The built-in defaults. Phase 5 replaces it with Remote Config over the XML defaults. */
+/** Fixed values: the built-in defaults, or a test's config. Apps bind [RemoteConfigRepository]. */
 class StaticConfigRepository(config: AppConfig = AppConfig()) : ConfigRepository {
     private val state = MutableStateFlow(config)
     override val config: StateFlow<AppConfig> = state.asStateFlow()
@@ -68,14 +68,15 @@ enum class LoginOption { DEMO, EMAIL, GOOGLE }
 object LoginOptions {
     /**
      * The sign-in options to show (spec §6.2): a provider is hidden when its flag is off or the build
-     * has no Firebase config. If nothing is left, the demo is shown anyway, so a bad remote config
-     * can never lock users out.
+     * cannot offer it ([emailAvailable]: Firebase config present; [googleAvailable]: Firebase plus a
+     * Google web client id). If nothing is left, the demo is shown anyway, so a bad remote config can
+     * never lock users out.
      */
-    fun visible(config: AppConfig, firebaseAvailable: Boolean): Set<LoginOption> {
+    fun visible(config: AppConfig, emailAvailable: Boolean, googleAvailable: Boolean): Set<LoginOption> {
         val options = buildSet {
             if (config.allowDemoUsers) add(LoginOption.DEMO)
-            if (config.allowEmailLogin && firebaseAvailable) add(LoginOption.EMAIL)
-            if (config.allowGoogleLogin && firebaseAvailable) add(LoginOption.GOOGLE)
+            if (config.allowEmailLogin && emailAvailable) add(LoginOption.EMAIL)
+            if (config.allowGoogleLogin && googleAvailable) add(LoginOption.GOOGLE)
         }
         return options.ifEmpty { setOf(LoginOption.DEMO) }
     }

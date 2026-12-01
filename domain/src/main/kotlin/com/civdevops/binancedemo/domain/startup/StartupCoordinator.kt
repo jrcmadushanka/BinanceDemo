@@ -40,11 +40,12 @@ fun interface StartupProbe {
 data class StartupResult(val profile: Profile?, val warning: ProbeResult?)
 
 /**
- * The splash steps of spec §6.1 that exist so far: restore the session and the Binance cooldown, read
- * connectivity, then probe Binance when allowed. The whole run is bounded by [timeoutMs]: a slow step
- * never holds the user on the splash, it just becomes a warning. Integrity (Phase 6) and Remote Config
- * (Phase 5) join here later.
+ * The splash steps of spec §6.1 that exist so far: activate the cached Remote Config, restore the
+ * session and the Binance cooldown, read connectivity, then probe Binance when allowed. The whole run
+ * is bounded by [timeoutMs]: a slow step never holds the user on the splash, it just becomes a
+ * warning. The integrity check (Phase 6) joins here later.
  */
+@Suppress("LongParameterList") // one dependency per startup step (spec §6.1)
 class StartupCoordinator(
     private val session: SessionManager,
     private val config: ConfigRepository,
@@ -52,13 +53,18 @@ class StartupCoordinator(
     private val rateLimit: StateFlow<RateLimitState>,
     private val restoreMarket: suspend () -> Unit,
     private val probe: StartupProbe,
+    /** Step 2: activate the cached Remote Config (the fetch itself runs in the background). */
+    private val prepareConfig: suspend () -> Unit = {},
 ) {
     private val timeoutMs: Long = BINANCE_STARTUP_CHECK_TIMEOUT_MS
 
     suspend fun run(): StartupResult = coroutineScope {
         val profile = async { session.restore() }
         val warning = async {
+            val config = async { prepareConfig() }
             restoreMarket()
+            // The probe decision reads PING_BINANCE_ON_START, so the cached config must be active first.
+            config.await()
             check()
         }
         val finished = withTimeoutOrNull(timeoutMs) { StartupResult(profile.await(), warning.await()) }

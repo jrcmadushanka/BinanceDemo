@@ -1,5 +1,7 @@
 package com.civdevops.binancedemo.domain.session
 
+import com.civdevops.binancedemo.domain.auth.AuthRepository
+import com.civdevops.binancedemo.domain.auth.AuthUser
 import com.civdevops.binancedemo.domain.config.ConfigRepository
 import com.civdevops.binancedemo.domain.profile.Profile
 import com.civdevops.binancedemo.domain.profile.ProfileRepository
@@ -25,15 +27,18 @@ interface SessionStore {
 
 /**
  * Sign-in state (spec §6.2). The demo profile is one persistent local profile: it is created once,
- * funded with the configured credit at that moment, and reused on every later demo sign-in. Signing
- * out never deletes data.
+ * funded with the configured credit at that moment, and reused on every later demo sign-in. An
+ * account profile is keyed by the provider's uid (never the email) and funded the same way on its
+ * first sign-in. Signing out never deletes data.
  */
+@Suppress("LongParameterList")
 class SessionManager(
     private val store: SessionStore,
     private val profiles: ProfileRepository,
     private val config: ConfigRepository,
     private val ids: IdGenerator,
     private val wallClock: WallClock,
+    private val auth: AuthRepository,
 ) {
     /** The signed-in profile, or null when signed out (or its row is missing). */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -41,8 +46,32 @@ class SessionManager(
         if (id == null) flowOf(null) else profiles.observeProfile(id)
     }
 
-    /** The profile restored from the last session, or null (spec §6.1 step 3). */
-    suspend fun restore(): Profile? = activeProfile.first()
+    /**
+     * The profile restored from the last session, or null (spec §6.1 step 3). An account profile is
+     * restored only while the provider still has that account signed in; otherwise the session ends.
+     */
+    suspend fun restore(): Profile? {
+        val profile = activeProfile.first()
+        val stillSignedIn = profile?.type == ProfileType.DEMO || auth.currentUser()?.uid == profile?.id
+        if (profile != null && !stillSignedIn) store.setActiveProfileId(null)
+        return profile?.takeIf { stillSignedIn }
+    }
+
+    /** Opens [user]'s profile, creating and funding it on the first sign-in. */
+    suspend fun startAccount(user: AuthUser): Profile {
+        val created = Profile(
+            id = user.uid,
+            type = user.type,
+            displayName = user.displayName?.takeIf { it.isNotBlank() } ?: user.email ?: ACCOUNT_NAME,
+            initialUsd = config.config.value.initialDemoCredit,
+            createdAt = wallClock.nowMillis(),
+        )
+        profiles.createIfAbsent(created)
+        // A returning account keeps the profile (and credit) it was created with.
+        val profile = profiles.observeProfile(user.uid).first() ?: created
+        store.setActiveProfileId(profile.id)
+        return profile
+    }
 
     suspend fun startDemo(): Profile {
         val existing = store.demoProfileId()?.let { profiles.observeProfile(it).first() }
@@ -51,8 +80,11 @@ class SessionManager(
         return profile
     }
 
+    /** Leaves the profile (its data stays) and, for an account, signs out of the provider too. */
     suspend fun signOut() {
+        val profile = activeProfile.first()
         store.setActiveProfileId(null)
+        if (profile != null && profile.type != ProfileType.DEMO) auth.signOut()
     }
 
     private suspend fun createDemoProfile(): Profile {
@@ -71,5 +103,6 @@ class SessionManager(
     companion object {
         const val DEMO_PREFIX = "demo-"
         const val DEMO_NAME = "Demo"
+        const val ACCOUNT_NAME = "Account"
     }
 }

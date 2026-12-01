@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Remote Config in-app defaults (spec §6.11): the complete flag list. A build without Firebase uses
+     exactly these values. Accounting, security and rate-limit rules are never configurable here. -->
+<defaultsMap>
+    <entry>
+        <key>PING_BINANCE_ON_START</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>ALLOW_DEMO_USERS</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>ALLOW_EMAIL_LOGIN</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>ALLOW_GOOGLE_LOGIN</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>INITIAL_DEMO_CREDIT_USD</key>
+        <value>10000</value>
+    </entry>
+    <entry>
+        <key>ENABLE_TRADING</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>ENABLE_PORTFOLIO_RESET</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>ENABLE_PUSH_NOTIFICATIONS</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>ENABLE_PORTFOLIO_HISTORY_CHART</key>
+        <value>true</value>
+    </entry>
+    <entry>
+        <key>ENABLE_DEVICE_RISK_WARNING</key>
+        <value>true</value>
+    </entry>
+</defaultsMap>
