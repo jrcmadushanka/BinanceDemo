@@ -2,8 +2,10 @@ package com.civdevops.binancedemo.data.prefs
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.civdevops.binancedemo.data.push.PushRegistrationStore
 import com.civdevops.binancedemo.domain.session.SessionStore
 import com.civdevops.binancedemo.domain.session.ThemeMode
 import com.civdevops.binancedemo.domain.session.UiSettingsStore
@@ -18,7 +20,8 @@ import kotlinx.coroutines.flow.map
  */
 class DataStoreSessionStore(private val store: DataStore<Preferences>) :
     SessionStore,
-    UiSettingsStore {
+    UiSettingsStore,
+    PushRegistrationStore {
 
     override val activeProfileId: Flow<String?> = store.data.map { it[ACTIVE] }.distinctUntilChanged()
 
@@ -41,7 +44,20 @@ class DataStoreSessionStore(private val store: DataStore<Preferences>) :
         store.edit { it[THEME] = mode.name }
     }
 
+    override val notificationPromptShown: Flow<Boolean> =
+        store.data.map { it[NOTIFICATION_PROMPT] == true }.distinctUntilChanged()
+
+    override suspend fun setNotificationPromptShown() {
+        store.edit { it[NOTIFICATION_PROMPT] = true }
+    }
+
+    override suspend fun saveRegistrationId(id: String?) {
+        store.edit { if (id == null) it.remove(FCM_REGISTRATION) else it[FCM_REGISTRATION] = id }
+    }
+
     private companion object {
+        val NOTIFICATION_PROMPT = booleanPreferencesKey("notification_prompt_shown")
+        val FCM_REGISTRATION = stringPreferencesKey("fcm_installation_id")
         val ACTIVE = stringPreferencesKey("active_profile_id")
         val DEMO = stringPreferencesKey("demo_profile_id")
         val THEME = stringPreferencesKey("theme_mode")

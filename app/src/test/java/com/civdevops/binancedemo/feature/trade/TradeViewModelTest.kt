@@ -68,7 +68,10 @@ class TradeViewModelTest {
         placeOrder,
         SequentialIdGenerator("o"),
         MoneyFormatter(Locale.US),
+        { fill -> receipts += fill },
     )
+
+    private val receipts = mutableListOf<com.civdevops.binancedemo.domain.trading.Fill>()
 
     private suspend fun TestScope.signedInWithPrice(price: String = "65210.45"): TradeViewModel {
         session.startDemo()
@@ -107,6 +110,7 @@ class TradeViewModelTest {
         assertEquals(1, portfolio.store.trades.size)
         assertEquals("o-1", portfolio.store.trades.single().id)
         assertEquals(Usd.parse("9000.00"), state.wallet?.usd)
+        assertEquals("one local receipt", listOf(state.receipt?.fill), receipts)
     }
 
     @Test
@@ -124,6 +128,7 @@ class TradeViewModelTest {
 
         assertEquals(1, portfolio.store.trades.size)
         assertEquals(1, portfolio.store.commits)
+        assertEquals("a double confirm sends one receipt", 1, receipts.size)
     }
 
     @Test
@@ -254,6 +259,7 @@ class TradeViewModelTest {
         settle()
 
         assertEquals(OrderError.StaleQuote, vm.state.value.error)
+        assertTrue("no receipt for a rejected order", receipts.isEmpty())
         assertEquals(TradeStep.REVIEW, vm.state.value.step)
         assertFalse(vm.state.value.submitting)
         assertEquals(0, portfolio.store.trades.size)

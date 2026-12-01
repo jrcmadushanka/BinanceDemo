@@ -17,6 +17,7 @@ import com.civdevops.binancedemo.data.di.MarketStateStore
 import com.civdevops.binancedemo.data.di.MarketStateStoreModule
 import com.civdevops.binancedemo.data.di.SessionModule
 import com.civdevops.binancedemo.data.di.StartupProbeModule
+import com.civdevops.binancedemo.data.push.PushRegistrationStore
 import com.civdevops.binancedemo.domain.auth.AuthRepository
 import com.civdevops.binancedemo.domain.config.ConfigRepository
 import com.civdevops.binancedemo.domain.config.ConfigStartup
@@ -81,6 +82,9 @@ object TestSessionModule {
     @Provides
     @Singleton
     fun provideUiSettings(): UiSettingsStore = InMemoryUiSettings()
+
+    @Provides
+    fun providePushRegistration(): PushRegistrationStore = PushRegistrationStore {}
 }
 
 @Module

@@ -12,6 +12,7 @@ import com.civdevops.binancedemo.domain.money.Decimal
 import com.civdevops.binancedemo.domain.money.Price
 import com.civdevops.binancedemo.domain.money.Scales
 import com.civdevops.binancedemo.domain.money.Usd
+import com.civdevops.binancedemo.domain.push.TradeNotifier
 import com.civdevops.binancedemo.domain.session.SessionManager
 import com.civdevops.binancedemo.domain.time.ElapsedClock
 import com.civdevops.binancedemo.domain.time.IdGenerator
@@ -91,6 +92,7 @@ class TradeViewModel @Inject constructor(
     private val placeOrder: PlaceMarketOrder,
     private val ids: IdGenerator,
     private val formatter: MoneyFormatter,
+    private val notifier: TradeNotifier,
 ) : ViewModel() {
 
     private data class Transient(
@@ -222,7 +224,11 @@ class TradeViewModel @Inject constructor(
                     is OrderResult.Rejected -> it.copy(submitting = false, priceMoved = false, error = result.error)
                 }
             }
-            if (result is OrderResult.Filled) saved[KEY_STEP] = TradeStep.DONE.name
+            if (result is OrderResult.Filled) {
+                saved[KEY_STEP] = TradeStep.DONE.name
+                // A local receipt on the trade_activity channel (spec §6.10), if notifications are allowed.
+                notifier.tradeFilled(result.fill)
+            }
         }
     }
 

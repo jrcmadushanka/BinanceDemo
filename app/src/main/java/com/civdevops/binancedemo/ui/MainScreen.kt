@@ -15,6 +15,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -25,11 +26,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.ui.NavDisplay
 import com.civdevops.binancedemo.R
 import com.civdevops.binancedemo.core.designsystem.R as DesignR
 import com.civdevops.binancedemo.domain.profile.Profile
+import com.civdevops.binancedemo.domain.push.DeepLinkRoute
 import com.civdevops.binancedemo.domain.trading.Side
 import com.civdevops.binancedemo.feature.history.HistoryScreen
 import com.civdevops.binancedemo.feature.history.TradeDetailScreen
@@ -56,9 +59,15 @@ const val SETTINGS_BUTTON_TAG = "settings_button"
 /** The signed-in app: top bar, shared banner, four tabs and the trade sheet (spec §1.2 P1). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainScreen(profile: Profile) {
+fun MainScreen(profile: Profile, pendingRoute: DeepLinkRoute? = null, onRouteHandled: () -> Unit = {}) {
     val navigationState = rememberNavigationState()
     val navigator = remember(navigationState) { Navigator(navigationState) }
+    LaunchedEffect(pendingRoute) {
+        if (pendingRoute != null) {
+            navigator.navigate(pendingRoute.toNavKey())
+            onRouteHandled()
+        }
+    }
     val tradeViewModel: TradeViewModel = hiltViewModel()
     val shell: ShellViewModel = hiltViewModel()
     val status by shell.status.collectAsStateWithLifecycle()
@@ -133,4 +142,11 @@ fun MainScreen(profile: Profile) {
         }
     }
     TradeSheet(tradeViewModel)
+}
+
+/** The allowlisted routes map onto the tabs (spec §6.10). */
+private fun DeepLinkRoute.toNavKey(): NavKey = when (this) {
+    DeepLinkRoute.HOME -> HomeRoute
+    DeepLinkRoute.HISTORY -> HistoryRoute
+    DeepLinkRoute.MARKET -> MarketRoute
 }

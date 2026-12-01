@@ -1,5 +1,6 @@
 package com.civdevops.binancedemo
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -31,6 +32,8 @@ class MainActivity : ComponentActivity() {
         // The splash stays until startup finishes, which is bounded at 3 s (spec §6.1).
         installSplashScreen().setKeepOnScreenCondition { appViewModel.isStarting }
         super.onCreate(savedInstanceState)
+        // Only on a fresh start: after a configuration change the route was already taken.
+        if (savedInstanceState == null) appViewModel.onDeepLink(intent.getStringExtra(EXTRA_ROUTE))
         setContent {
             val state by appViewModel.state.collectAsStateWithLifecycle()
             val dark = when (state.theme) {
@@ -48,5 +51,20 @@ class MainActivity : ComponentActivity() {
             }
             BinanceDemoRoot(appViewModel, formatter)
         }
+    }
+
+    /**
+     * A notification tap while the app is open. The launcher activity is exported, so the extra is
+     * untrusted: it is parsed against the route allowlist and waits for a signed-in profile.
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        appViewModel.onDeepLink(intent.getStringExtra(EXTRA_ROUTE))
+    }
+
+    companion object {
+        /** The only extra read from an incoming intent: a route key (spec §6.10). */
+        const val EXTRA_ROUTE = "route"
     }
 }

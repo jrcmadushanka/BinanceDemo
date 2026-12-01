@@ -32,10 +32,17 @@ class InMemoryPortfolio(
     }
 }
 
-class InMemoryUiSettings(initial: ThemeMode = ThemeMode.DARK) : UiSettingsStore {
+/** [promptShown] defaults to true so the notification dialog does not cover other UI scenarios. */
+class InMemoryUiSettings(initial: ThemeMode = ThemeMode.DARK, promptShown: Boolean = true) : UiSettingsStore {
     override val themeMode = MutableStateFlow(initial)
 
     override suspend fun setThemeMode(mode: ThemeMode) {
         themeMode.value = mode
+    }
+
+    override val notificationPromptShown = MutableStateFlow(promptShown)
+
+    override suspend fun setNotificationPromptShown() {
+        notificationPromptShown.value = true
     }
 }

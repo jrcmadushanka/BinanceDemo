@@ -18,6 +18,7 @@ import com.civdevops.binancedemo.feature.recovery.RecoveryScreen
 import com.civdevops.binancedemo.feature.splash.AppStage
 import com.civdevops.binancedemo.feature.splash.AppViewModel
 import com.civdevops.binancedemo.feature.splash.StartupWarningSheet
+import com.civdevops.binancedemo.push.NotificationPrompt
 import com.civdevops.binancedemo.ui.common.LocalMoneyFormatter
 
 /** Splash → Login → Home (spec §1.2 P1). Signing out returns to Login; Main is only built when signed in. */
@@ -39,7 +40,10 @@ fun BinanceDemoRoot(appViewModel: AppViewModel, formatter: MoneyFormatter) {
 
                         AppStage.SignedOut -> LoginRoute()
 
-                        is AppStage.SignedIn -> MainScreen(stage.profile)
+                        is AppStage.SignedIn -> {
+                            MainScreen(stage.profile, state.pendingRoute, appViewModel::routeHandled)
+                            if (state.offerNotifications) NotificationPrompt(appViewModel::notificationPromptDone)
+                        }
 
                         is AppStage.Recovery -> RecoveryScreen(stage.reason, state.recovering, appViewModel::startFresh)
                     }

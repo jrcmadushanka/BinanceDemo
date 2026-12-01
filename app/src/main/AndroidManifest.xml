@@ -6,6 +6,9 @@
       allowBackup=false and the backup/extraction rules keep the wallet DB, DataStore and
       Keystore-bound files off cloud backup and device transfer (spec §9.3).
     -->
+    <!-- Android 13+: asked after the first sign-in, with an explanation first (spec §6.10). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application
         android:name=".BinanceDemoApplication"
         android:allowBackup="false"
@@ -29,6 +32,29 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".push.BinanceDemoMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
+        <!-- FCM registers only while ENABLE_PUSH_NOTIFICATIONS is on (PushController turns it on). -->
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <!-- Register with the Firebase Installation ID; the registration token API is deprecated. -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="announcements" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
     </application>
 
 </manifest>

@@ -3,6 +3,7 @@ package com.civdevops.binancedemo.feature.splash
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.civdevops.binancedemo.domain.profile.Profile
+import com.civdevops.binancedemo.domain.push.DeepLinkRoute
 import com.civdevops.binancedemo.domain.session.SessionManager
 import com.civdevops.binancedemo.domain.session.ThemeMode
 import com.civdevops.binancedemo.domain.session.UiSettingsStore
@@ -42,6 +43,10 @@ data class AppUiState(
     val retrying: Boolean = false,
     /** "Start fresh" is running. */
     val recovering: Boolean = false,
+    /** A notification route waiting for a signed-in profile (the auth gate, spec §6.10). */
+    val pendingRoute: DeepLinkRoute? = null,
+    /** Show the notification explanation (first sign-in only). The UI still checks the permission. */
+    val offerNotifications: Boolean = false,
     val theme: ThemeMode = ThemeMode.DARK,
 )
 
@@ -63,6 +68,7 @@ class AppViewModel @Inject constructor(
         val warning: ProbeResult? = null,
         val retrying: Boolean = false,
         val recovering: Boolean = false,
+        val pendingRoute: DeepLinkRoute? = null,
     )
 
     private val local = MutableStateFlow(Local())
@@ -72,7 +78,8 @@ class AppViewModel @Inject constructor(
         session.activeProfile,
         uiSettings.themeMode,
         storage.status,
-    ) { local, profile, theme, storage ->
+        uiSettings.notificationPromptShown,
+    ) { local, profile, theme, storage, promptShown ->
         AppUiState(
             stage = when {
                 // Recovery wins over everything, also when the open fails after the splash timeout.
@@ -87,6 +94,8 @@ class AppViewModel @Inject constructor(
             warning = local.warning,
             retrying = local.retrying,
             recovering = local.recovering,
+            pendingRoute = local.pendingRoute.takeIf { profile != null },
+            offerNotifications = profile != null && local.started && !promptShown,
             theme = theme,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUiState())
@@ -115,6 +124,21 @@ class AppViewModel @Inject constructor(
                 local.update { it.copy(recovering = false, started = true) }
             }
         }
+    }
+
+    /** A route from a notification tap; kept until a profile is signed in. Unknown routes are Home. */
+    fun onDeepLink(raw: String?) {
+        val route = DeepLinkRoute.parse(raw) ?: return
+        local.update { it.copy(pendingRoute = route) }
+    }
+
+    fun routeHandled() {
+        local.update { it.copy(pendingRoute = null) }
+    }
+
+    /** The explanation was shown once (allowed or not): it is never shown again (spec §6.10). */
+    fun notificationPromptDone() {
+        viewModelScope.launch { uiSettings.setNotificationPromptShown() }
     }
 
     fun signOut() {

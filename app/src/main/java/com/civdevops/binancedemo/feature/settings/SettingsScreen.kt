@@ -1,5 +1,7 @@
 package com.civdevops.binancedemo.feature.settings
 
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -55,6 +58,9 @@ fun SettingsScreen(profile: Profile, viewModel: SettingsViewModel = hiltViewMode
         OutlinedButton(onClick = viewModel::signOut, modifier = Modifier.testTag(SIGN_OUT_TAG)) {
             Text(stringResource(R.string.sign_out))
         }
+        HorizontalDivider()
+
+        NotificationsSection()
         HorizontalDivider()
 
         Section(stringResource(R.string.settings_theme))
@@ -144,5 +150,23 @@ private fun EmailVerificationRow(verification: EmailVerification, onResend: () -
         else -> OutlinedButton(onClick = onResend, enabled = !verification.sending) {
             Text(stringResource(R.string.settings_resend_verification))
         }
+    }
+}
+
+/**
+ * Notification preferences per channel (spec §6.9) live in the system settings, which already offer
+ * a switch for each of the four channels.
+ */
+@Composable
+private fun NotificationsSection() {
+    val context = LocalContext.current
+    Section(stringResource(R.string.settings_notifications))
+    Text(stringResource(R.string.settings_notifications_detail), style = MaterialTheme.typography.bodyMedium)
+    OutlinedButton(onClick = {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        context.startActivity(intent)
+    }) {
+        Text(stringResource(R.string.settings_notifications_open))
     }
 }

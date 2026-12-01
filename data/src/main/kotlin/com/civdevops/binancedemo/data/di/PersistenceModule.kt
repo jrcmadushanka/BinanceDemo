@@ -21,6 +21,7 @@ import com.civdevops.binancedemo.data.platform.UuidIdGenerator
 import com.civdevops.binancedemo.data.prefs.DataStoreClockStore
 import com.civdevops.binancedemo.data.prefs.DataStoreCooldownStore
 import com.civdevops.binancedemo.data.prefs.DataStoreSessionStore
+import com.civdevops.binancedemo.data.push.PushRegistrationStore
 import com.civdevops.binancedemo.data.security.KeystoreKeyProvider
 import com.civdevops.binancedemo.data.security.NoBackupSecretFile
 import com.civdevops.binancedemo.data.security.PassphraseStore
@@ -179,4 +180,7 @@ object SessionModule {
 
     @Provides
     fun provideUiSettings(store: DataStoreSessionStore): UiSettingsStore = store
+
+    @Provides
+    fun providePushRegistration(store: DataStoreSessionStore): PushRegistrationStore = store
 }

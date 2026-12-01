@@ -10,6 +10,7 @@ import com.civdevops.binancedemo.domain.money.Btc
 import com.civdevops.binancedemo.domain.money.Price
 import com.civdevops.binancedemo.domain.money.Usd
 import com.civdevops.binancedemo.domain.network.NetworkStatus
+import com.civdevops.binancedemo.domain.push.DeepLinkRoute
 import com.civdevops.binancedemo.domain.session.ThemeMode
 import com.civdevops.binancedemo.domain.startup.ProbeResult
 import com.civdevops.binancedemo.domain.startup.RecoveryReason
@@ -152,6 +153,56 @@ class ScreenViewModelsTest {
 
         assertEquals(1, g.storage.freshStarts)
         assertFalse(vm.state.value.recovering)
+    }
+
+    @Test
+    fun aDeepLink_waitsForSignIn_thenIsHandledOnce() = runTest {
+        val vm = app()
+        settle()
+
+        vm.onDeepLink("history")
+        settle()
+        assertNull("behind the auth gate while signed out", vm.state.value.pendingRoute)
+
+        g.session.startDemo()
+        settle()
+        assertEquals(DeepLinkRoute.HISTORY, vm.state.value.pendingRoute)
+
+        vm.routeHandled()
+        settle()
+        assertNull(vm.state.value.pendingRoute)
+    }
+
+    @Test
+    fun anUnknownDeepLink_goesHome_andNoExtraMeansNoLink() = runTest {
+        g.session.startDemo()
+        val vm = app()
+        settle()
+
+        vm.onDeepLink(null)
+        settle()
+        assertNull(vm.state.value.pendingRoute)
+
+        vm.onDeepLink("settings")
+        settle()
+        assertEquals(DeepLinkRoute.HOME, vm.state.value.pendingRoute)
+    }
+
+    @Test
+    fun theNotificationExplanation_isOfferedOnce_afterSignIn() = runTest {
+        g.uiSettings.notificationPromptShown.value = false
+        val vm = app()
+        settle()
+        assertFalse("not before sign-in", vm.state.value.offerNotifications)
+
+        g.session.startDemo()
+        settle()
+        assertTrue(vm.state.value.offerNotifications)
+
+        vm.notificationPromptDone()
+        settle()
+        assertFalse(vm.state.value.offerNotifications)
+        assertTrue(g.uiSettings.notificationPromptShown.value)
     }
 
     @Test

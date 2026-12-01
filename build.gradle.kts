@@ -74,6 +74,9 @@ kover {
                     "com.civdevops.binancedemo.data.config.FirebaseConfigSource",
                     "com.civdevops.binancedemo.data.config.FirebaseConfigSource\$*",
                     "com.civdevops.binancedemo.data.crash.CrashlyticsReporter",
+                    "com.civdevops.binancedemo.data.push.FcmPushService",
+                    "com.civdevops.binancedemo.push.BinanceDemoMessagingService",
+                    "com.civdevops.binancedemo.push.Hilt_BinanceDemoMessagingService",
                 )
                 annotatedBy(
                     "androidx.compose.runtime.Composable",

@@ -9,4 +9,9 @@ interface UiSettingsStore {
     val themeMode: Flow<ThemeMode>
 
     suspend fun setThemeMode(mode: ThemeMode)
+
+    /** Whether the notification explanation was shown after the first sign-in (spec §6.10). */
+    val notificationPromptShown: Flow<Boolean>
+
+    suspend fun setNotificationPromptShown()
 }
