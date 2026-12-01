@@ -5,9 +5,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
-import com.civdevops.binancedemo.data.db.BinanceDemoDatabase
 import com.civdevops.binancedemo.data.db.DatabaseFactory
-import com.civdevops.binancedemo.data.db.PlainDatabaseFactory
+import com.civdevops.binancedemo.data.db.DatabaseHolder
+import com.civdevops.binancedemo.data.db.DatabaseSource
+import com.civdevops.binancedemo.data.db.EncryptedDatabaseFactory
 import com.civdevops.binancedemo.data.db.RoomCandleCache
 import com.civdevops.binancedemo.data.db.RoomPortfolioRepository
 import com.civdevops.binancedemo.data.db.RoomProfileRepository
@@ -20,12 +21,17 @@ import com.civdevops.binancedemo.data.platform.UuidIdGenerator
 import com.civdevops.binancedemo.data.prefs.DataStoreClockStore
 import com.civdevops.binancedemo.data.prefs.DataStoreCooldownStore
 import com.civdevops.binancedemo.data.prefs.DataStoreSessionStore
+import com.civdevops.binancedemo.data.security.KeystoreKeyProvider
+import com.civdevops.binancedemo.data.security.NoBackupSecretFile
+import com.civdevops.binancedemo.data.security.PassphraseStore
+import com.civdevops.binancedemo.data.security.secureRandomBytes
 import com.civdevops.binancedemo.domain.market.CandleCache
 import com.civdevops.binancedemo.domain.market.ratelimit.CooldownStore
 import com.civdevops.binancedemo.domain.portfolio.ValuationRepository
 import com.civdevops.binancedemo.domain.profile.ProfileRepository
 import com.civdevops.binancedemo.domain.session.SessionStore
 import com.civdevops.binancedemo.domain.session.UiSettingsStore
+import com.civdevops.binancedemo.domain.startup.LocalStorage
 import com.civdevops.binancedemo.domain.time.BootCounter
 import com.civdevops.binancedemo.domain.time.ClockStore
 import com.civdevops.binancedemo.domain.time.ElapsedClock
@@ -38,6 +44,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.io.File
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
@@ -49,46 +56,61 @@ import kotlinx.coroutines.CoroutineScope
 annotation class MarketStateStore
 
 /**
- * Which database file to open. Phase 6 replaces this module's binding with the SQLCipher factory
- * (spec §6.12); instrumented tests replace it with an in-memory database.
+ * Which database to open: the SQLCipher database (X1, spec §6.12). Instrumented tests replace this
+ * module with an in-memory database.
  */
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
     @Provides
     @Singleton
-    fun provideDatabaseFactory(@ApplicationContext context: Context): DatabaseFactory = PlainDatabaseFactory(context)
+    fun provideDatabaseFactory(@ApplicationContext context: Context): DatabaseFactory {
+        val passphrases = PassphraseStore(
+            keys = KeystoreKeyProvider(),
+            file = NoBackupSecretFile(File(context.noBackupFilesDir, NoBackupSecretFile.NAME)),
+            random = ::secureRandomBytes,
+        )
+        return EncryptedDatabaseFactory(context, passphrases)
+    }
 }
 
 @Module
 @InstallIn(SingletonComponent::class)
 object PersistenceModule {
 
+    /** Opened by startup step 1 (spec §6.1), off the main thread; stores wait until it is open. */
     @Provides
     @Singleton
-    fun provideDatabase(factory: DatabaseFactory): BinanceDemoDatabase = factory.create()
+    fun provideDatabaseHolder(factory: DatabaseFactory, @IoDispatcher io: CoroutineDispatcher): DatabaseHolder =
+        DatabaseHolder(factory, io)
+
+    @Provides
+    fun provideDatabaseSource(holder: DatabaseHolder): DatabaseSource = holder
+
+    @Provides
+    fun provideLocalStorage(holder: DatabaseHolder): LocalStorage = holder
 
     @Provides
     @Singleton
-    fun provideTradeStore(db: BinanceDemoDatabase, wallClock: WallClock): TradeStore = RoomTradeStore(db, wallClock)
+    fun provideTradeStore(db: DatabaseSource, wallClock: WallClock): TradeStore = RoomTradeStore(db, wallClock)
 
     @Provides
     @Singleton
-    fun providePortfolioRepository(db: BinanceDemoDatabase, wallClock: WallClock): PortfolioRepository =
+    fun providePortfolioRepository(db: DatabaseSource, wallClock: WallClock): PortfolioRepository =
         RoomPortfolioRepository(db, wallClock)
 
     @Provides
     @Singleton
-    fun provideProfileRepository(db: BinanceDemoDatabase, wallClock: WallClock): ProfileRepository =
+    fun provideProfileRepository(db: DatabaseSource, wallClock: WallClock): ProfileRepository =
         RoomProfileRepository(db, wallClock)
 
     @Provides
     @Singleton
-    fun provideValuationRepository(db: BinanceDemoDatabase): ValuationRepository = RoomValuationRepository(db)
+    fun provideValuationRepository(db: DatabaseSource): ValuationRepository = RoomValuationRepository(db)
 
     @Provides
     @Singleton
-    fun provideCandleCache(db: BinanceDemoDatabase): CandleCache = RoomCandleCache(db)
+    fun provideCandleCache(db: DatabaseSource): CandleCache = RoomCandleCache(db)
 
     @Provides
     @Singleton

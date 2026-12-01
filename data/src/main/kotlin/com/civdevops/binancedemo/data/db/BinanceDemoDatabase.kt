@@ -33,16 +33,24 @@ abstract class BinanceDemoDatabase : RoomDatabase() {
 }
 
 /**
- * Opens the database (spec §6.12). Phases 2–5 use [PlainDatabaseFactory]; Phase 6 binds the SQLCipher
- * factory instead. No `fallbackToDestructiveMigration`: a missing migration must fail loudly
- * (spec §8.2).
+ * Opens the database (spec §6.12). Release and debug builds use [EncryptedDatabaseFactory]; tests use
+ * an in-memory or plain database. [create] throws `PassphraseUnavailableException` when the key is
+ * gone and an `SQLiteException` when the file cannot be read: both lead to the recovery screen. No
+ * `fallbackToDestructiveMigration`: a missing migration must fail loudly (spec §8.2).
  */
 fun interface DatabaseFactory {
     fun create(): BinanceDemoDatabase
+
+    /** "Start fresh": deletes the database file and its key. */
+    fun wipe() = Unit
 }
 
 class PlainDatabaseFactory(private val context: Context, private val name: String = BinanceDemoDatabase.NAME) :
     DatabaseFactory {
     override fun create(): BinanceDemoDatabase =
         Room.databaseBuilder(context, BinanceDemoDatabase::class.java, name).build()
+
+    override fun wipe() {
+        context.deleteDatabase(name)
+    }
 }

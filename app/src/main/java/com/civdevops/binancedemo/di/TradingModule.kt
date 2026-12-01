@@ -13,6 +13,7 @@ import com.civdevops.binancedemo.domain.portfolio.ValuationSnapshotter
 import com.civdevops.binancedemo.domain.profile.ProfileRepository
 import com.civdevops.binancedemo.domain.session.SessionManager
 import com.civdevops.binancedemo.domain.session.SessionStore
+import com.civdevops.binancedemo.domain.startup.LocalStorage
 import com.civdevops.binancedemo.domain.startup.StartupCoordinator
 import com.civdevops.binancedemo.domain.startup.StartupProbe
 import com.civdevops.binancedemo.domain.time.ElapsedClock
@@ -85,6 +86,7 @@ object TradingModule {
         marketStartup: MarketStartup,
         probe: StartupProbe,
         configStartup: ConfigStartup,
+        storage: LocalStorage,
     ): StartupCoordinator = StartupCoordinator(
         session = session,
         config = config,
@@ -93,6 +95,7 @@ object TradingModule {
         restoreMarket = { marketStartup.awaitStarted() },
         probe = probe,
         prepareConfig = configStartup::prepare,
+        storage = storage,
     )
 
     @Provides

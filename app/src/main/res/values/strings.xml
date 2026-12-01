@@ -142,6 +142,12 @@
     <string name="allocation_description">USD %1$s, BTC %2$s</string>
     <string name="average_entry">Average entry price</string>
     <string name="btc_value">BTC value</string>
+    <string name="recovery_title">Your local portfolio can\'t be decrypted on this device.</string>
+    <string name="recovery_key_unavailable">The key that protects it is no longer available, for example after app data was partly cleared.</string>
+    <string name="recovery_unreadable">The portfolio file is damaged or was encrypted with a different key.</string>
+    <string name="recovery_body">Nothing has been deleted. To keep using the app you can start fresh: this deletes the local portfolio and trade history on this device and creates new starting balances. Type %1$s to confirm.</string>
+    <string name="recovery_field">Type %1$s</string>
+    <string name="recovery_start_fresh">Start fresh</string>
     <string name="reset_portfolio">Reset portfolio</string>
     <string name="reset_title">Reset portfolio?</string>
     <string name="reset_body">This clears your trade history and restores your starting balance of %1$s. Type %2$s to confirm.</string>

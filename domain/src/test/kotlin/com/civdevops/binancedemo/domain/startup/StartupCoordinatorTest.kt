@@ -7,9 +7,11 @@ import com.civdevops.binancedemo.domain.market.ratelimit.RateLimitState
 import com.civdevops.binancedemo.domain.network.ConnectivityMonitor
 import com.civdevops.binancedemo.domain.network.NetworkStatus
 import com.civdevops.binancedemo.domain.network.NetworkTransport
+import com.civdevops.binancedemo.domain.profile.ProfileType
 import com.civdevops.binancedemo.domain.session.SessionManager
 import com.civdevops.binancedemo.domain.testing.FakeAuthRepository
 import com.civdevops.binancedemo.domain.testing.FakeClock
+import com.civdevops.binancedemo.domain.testing.FakeLocalStorage
 import com.civdevops.binancedemo.domain.testing.InMemoryProfileRepository
 import com.civdevops.binancedemo.domain.testing.InMemorySessionStore
 import com.civdevops.binancedemo.domain.testing.SequentialIdGenerator
@@ -44,6 +46,7 @@ class StartupCoordinatorTest {
     private var marketRestored = false
     private var probeResult: suspend () -> ProbeResult = { ProbeResult.Ok }
     private var prepareConfig: suspend () -> Unit = {}
+    private val storage = FakeLocalStorage()
 
     private fun TestScope.coordinator() = StartupCoordinator(
         session = session,
@@ -58,7 +61,34 @@ class StartupCoordinatorTest {
             probeResult()
         },
         prepareConfig = { prepareConfig() },
+        storage = storage,
     )
+
+    @Test
+    fun theDatabase_isOpenedFirst_beforeTheSessionIsRestored() = runTest {
+        val order = mutableListOf<String>()
+        storage.beforeOpen = { order += "open" }
+        session.startDemo()
+
+        val result = coordinator().run()
+
+        assertEquals(listOf("open"), order)
+        assertEquals(1, storage.opens)
+        assertEquals(ProfileType.DEMO, result.profile?.type)
+        assertNull(result.recovery)
+    }
+
+    @Test
+    fun aDatabaseThatCannotBeOpened_goesToRecovery_andNothingElseRuns() = runTest {
+        session.startDemo()
+        storage.result = StorageStatus.NeedsRecovery(RecoveryReason.KEY_UNAVAILABLE)
+
+        val result = coordinator().run()
+
+        assertEquals(StartupResult(profile = null, warning = null, recovery = RecoveryReason.KEY_UNAVAILABLE), result)
+        assertEquals("no probe while the portfolio cannot be read", 0, probes)
+        assertEquals(false, marketRestored)
+    }
 
     @Test
     fun theCachedConfig_isActivatedBeforeTheProbeDecision() = runTest {

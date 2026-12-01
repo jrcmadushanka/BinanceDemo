@@ -6,8 +6,11 @@ import com.civdevops.binancedemo.domain.profile.Profile
 import com.civdevops.binancedemo.domain.session.SessionManager
 import com.civdevops.binancedemo.domain.session.ThemeMode
 import com.civdevops.binancedemo.domain.session.UiSettingsStore
+import com.civdevops.binancedemo.domain.startup.LocalStorage
 import com.civdevops.binancedemo.domain.startup.ProbeResult
+import com.civdevops.binancedemo.domain.startup.RecoveryReason
 import com.civdevops.binancedemo.domain.startup.StartupCoordinator
+import com.civdevops.binancedemo.domain.startup.StorageStatus
 import com.civdevops.binancedemo.ui.common.SessionWork
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -27,6 +30,9 @@ sealed interface AppStage {
     data object SignedOut : AppStage
 
     data class SignedIn(val profile: Profile) : AppStage
+
+    /** The local portfolio cannot be opened (spec §6.12). Only "Start fresh" leads on. */
+    data class Recovery(val reason: RecoveryReason) : AppStage
 }
 
 data class AppUiState(
@@ -34,6 +40,8 @@ data class AppUiState(
     /** A non-blocking startup warning (spec §6.1); null when there is none or it was dismissed. */
     val warning: ProbeResult? = null,
     val retrying: Boolean = false,
+    /** "Start fresh" is running. */
+    val recovering: Boolean = false,
     val theme: ThemeMode = ThemeMode.DARK,
 )
 
@@ -46,6 +54,7 @@ class AppViewModel @Inject constructor(
     private val startup: StartupCoordinator,
     private val session: SessionManager,
     private val uiSettings: UiSettingsStore,
+    private val storage: LocalStorage,
     sessionWork: SessionWork,
 ) : ViewModel() {
 
@@ -53,6 +62,7 @@ class AppViewModel @Inject constructor(
         val started: Boolean = false,
         val warning: ProbeResult? = null,
         val retrying: Boolean = false,
+        val recovering: Boolean = false,
     )
 
     private val local = MutableStateFlow(Local())
@@ -61,15 +71,22 @@ class AppViewModel @Inject constructor(
         local,
         session.activeProfile,
         uiSettings.themeMode,
-    ) { local, profile, theme ->
+        storage.status,
+    ) { local, profile, theme, storage ->
         AppUiState(
             stage = when {
+                // Recovery wins over everything, also when the open fails after the splash timeout.
+                storage is StorageStatus.NeedsRecovery -> AppStage.Recovery(storage.reason)
+
                 !local.started -> AppStage.Starting
+
                 profile == null -> AppStage.SignedOut
+
                 else -> AppStage.SignedIn(profile)
             },
             warning = local.warning,
             retrying = local.retrying,
+            recovering = local.recovering,
             theme = theme,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, AppUiState())
@@ -81,6 +98,22 @@ class AppViewModel @Inject constructor(
         viewModelScope.launch {
             val result = startup.run()
             local.update { it.copy(started = true, warning = result.warning) }
+        }
+    }
+
+    /**
+     * Recovery "Start fresh" (spec §6.12): deletes the unreadable portfolio and its key, then opens a
+     * new one. Only called after the typed confirmation; never automatic.
+     */
+    fun startFresh() {
+        if (local.value.recovering) return
+        local.update { it.copy(recovering = true) }
+        viewModelScope.launch {
+            try {
+                if (storage.startFresh() == StorageStatus.Ready) session.signOut()
+            } finally {
+                local.update { it.copy(recovering = false, started = true) }
+            }
         }
     }
 

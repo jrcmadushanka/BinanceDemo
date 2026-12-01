@@ -12,6 +12,8 @@ import com.civdevops.binancedemo.domain.money.Usd
 import com.civdevops.binancedemo.domain.network.NetworkStatus
 import com.civdevops.binancedemo.domain.session.ThemeMode
 import com.civdevops.binancedemo.domain.startup.ProbeResult
+import com.civdevops.binancedemo.domain.startup.RecoveryReason
+import com.civdevops.binancedemo.domain.startup.StorageStatus
 import com.civdevops.binancedemo.domain.trading.OrderRequest
 import com.civdevops.binancedemo.domain.trading.PlaceOrderCommand
 import com.civdevops.binancedemo.domain.trading.Side
@@ -22,11 +24,13 @@ import com.civdevops.binancedemo.feature.home.PriceMove
 import com.civdevops.binancedemo.feature.market.ChartState
 import com.civdevops.binancedemo.feature.market.MarketViewModel
 import com.civdevops.binancedemo.feature.portfolio.PortfolioViewModel
+import com.civdevops.binancedemo.feature.recovery.isStartFreshConfirmed
 import com.civdevops.binancedemo.feature.splash.AppStage
 import com.civdevops.binancedemo.feature.splash.AppViewModel
 import com.civdevops.binancedemo.testing.TestGraph
 import com.civdevops.binancedemo.ui.ShellViewModel
 import java.time.ZoneOffset
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -69,7 +73,8 @@ class ScreenViewModelsTest {
 
     // App / splash
 
-    private fun TestScope.app() = AppViewModel(g.startup, g.session, g.uiSettings, g.sessionWork(backgroundScope))
+    private fun TestScope.app() =
+        AppViewModel(g.startup, g.session, g.uiSettings, g.storage, g.sessionWork(backgroundScope))
 
     @Test
     fun app_startsSignedOut_thenTheDemoSignsIn_andSignOutReturnsToLogin() = runTest {
@@ -111,6 +116,51 @@ class ScreenViewModelsTest {
         vm.dismissWarning()
         settle()
         assertNull(vm.state.value.warning)
+    }
+
+    @Test
+    fun app_anUnreadablePortfolio_showsRecovery_andStartFreshLeadsToLogin() = runTest {
+        g.session.startDemo()
+        g.storage.result = StorageStatus.NeedsRecovery(RecoveryReason.UNREADABLE)
+        val vm = app()
+        settle()
+        assertEquals(AppStage.Recovery(RecoveryReason.UNREADABLE), vm.state.value.stage)
+        assertEquals("nothing deleted without confirmation", 0, g.storage.freshStarts)
+
+        vm.startFresh()
+        settle()
+
+        assertEquals(1, g.storage.freshStarts)
+        assertEquals(AppStage.SignedOut, vm.state.value.stage)
+        assertFalse(vm.state.value.recovering)
+    }
+
+    @Test
+    fun startFresh_onlyRunsOnce_whileWorking() = runTest {
+        g.storage.result = StorageStatus.NeedsRecovery(RecoveryReason.KEY_UNAVAILABLE)
+        val gate = CompletableDeferred<Unit>()
+        g.storage.beforeStartFresh = { gate.await() }
+        val vm = app()
+        settle()
+
+        vm.startFresh()
+        settle()
+        assertTrue(vm.state.value.recovering)
+        vm.startFresh()
+        gate.complete(Unit)
+        settle()
+
+        assertEquals(1, g.storage.freshStarts)
+        assertFalse(vm.state.value.recovering)
+    }
+
+    @Test
+    fun theConfirmationWord_mustMatchExactly() {
+        assertTrue(isStartFreshConfirmed("START FRESH"))
+        assertTrue(isStartFreshConfirmed("  START FRESH "))
+        assertFalse(isStartFreshConfirmed("start fresh"))
+        assertFalse(isStartFreshConfirmed("START"))
+        assertFalse(isStartFreshConfirmed(""))
     }
 
     @Test

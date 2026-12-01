@@ -14,6 +14,7 @@ import com.civdevops.binancedemo.core.designsystem.format.MoneyFormatter
 import com.civdevops.binancedemo.core.designsystem.theme.BinanceDemoTheme
 import com.civdevops.binancedemo.domain.session.ThemeMode
 import com.civdevops.binancedemo.feature.auth.LoginRoute
+import com.civdevops.binancedemo.feature.recovery.RecoveryScreen
 import com.civdevops.binancedemo.feature.splash.AppStage
 import com.civdevops.binancedemo.feature.splash.AppViewModel
 import com.civdevops.binancedemo.feature.splash.StartupWarningSheet
@@ -39,6 +40,8 @@ fun BinanceDemoRoot(appViewModel: AppViewModel, formatter: MoneyFormatter) {
                         AppStage.SignedOut -> LoginRoute()
 
                         is AppStage.SignedIn -> MainScreen(stage.profile)
+
+                        is AppStage.Recovery -> RecoveryScreen(stage.reason, state.recovering, appViewModel::startFresh)
                     }
                 }
                 val warning = state.warning

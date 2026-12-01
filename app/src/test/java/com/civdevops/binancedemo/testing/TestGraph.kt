@@ -12,6 +12,7 @@ import com.civdevops.binancedemo.domain.session.SessionManager
 import com.civdevops.binancedemo.domain.startup.StartupCoordinator
 import com.civdevops.binancedemo.domain.testing.FakeAuthRepository
 import com.civdevops.binancedemo.domain.testing.FakeClock
+import com.civdevops.binancedemo.domain.testing.FakeLocalStorage
 import com.civdevops.binancedemo.domain.testing.InMemorySessionStore
 import com.civdevops.binancedemo.domain.testing.InMemoryValuationRepository
 import com.civdevops.binancedemo.domain.testing.SequentialIdGenerator
@@ -36,6 +37,7 @@ class TestGraph {
     val accounts = AccountAuth(auth, session)
     val uiSettings = InMemoryUiSettings()
     val probe = FakeStartupProbe()
+    val storage = FakeLocalStorage()
     val serverClock = ServerClock(clock, clock)
     val rules = MarketHaltTradingRules({ feed.halted.value })
     val placeOrder = PlaceMarketOrderUseCase(portfolio.store, valuations, rules, serverClock, clock)
@@ -49,6 +51,7 @@ class TestGraph {
         rateLimit = feed.rateLimit,
         restoreMarket = { marketRestored++ },
         probe = probe,
+        storage = storage,
     )
 
     fun sessionWork(scope: CoroutineScope) =

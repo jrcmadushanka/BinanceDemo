@@ -36,8 +36,11 @@ fun interface StartupProbe {
     suspend fun probe(): ProbeResult
 }
 
-/** Where startup goes: Home with [profile], or Login when null. [warning] is null when all is well. */
-data class StartupResult(val profile: Profile?, val warning: ProbeResult?)
+/**
+ * Where startup goes: Home with [profile], or Login when null. [warning] is null when all is well.
+ * [recovery] is set when the local portfolio cannot be opened (spec §6.12): the recovery screen wins.
+ */
+data class StartupResult(val profile: Profile?, val warning: ProbeResult?, val recovery: RecoveryReason? = null)
 
 /**
  * The splash steps of spec §6.1 that exist so far: activate the cached Remote Config, restore the
@@ -55,23 +58,35 @@ class StartupCoordinator(
     private val probe: StartupProbe,
     /** Step 2: activate the cached Remote Config (the fetch itself runs in the background). */
     private val prepareConfig: suspend () -> Unit = {},
+    /** Step 1: open the encrypted database. */
+    private val storage: LocalStorage = ReadyLocalStorage(),
 ) {
     private val timeoutMs: Long = BINANCE_STARTUP_CHECK_TIMEOUT_MS
 
     suspend fun run(): StartupResult = coroutineScope {
-        val profile = async { session.restore() }
+        // Step 1 comes first: until the encrypted database is open nothing can read the portfolio,
+        // and a database that cannot be opened goes straight to the recovery screen.
+        val storageOpen = async { storage.open() }
+        val profile = async {
+            if (storageOpen.await() is StorageStatus.NeedsRecovery) null else session.restore()
+        }
         val warning = async {
+            if (storageOpen.await() is StorageStatus.NeedsRecovery) return@async null
             val config = async { prepareConfig() }
             restoreMarket()
             // The probe decision reads PING_BINANCE_ON_START, so the cached config must be active first.
             config.await()
             check()
         }
-        val finished = withTimeoutOrNull(timeoutMs) { StartupResult(profile.await(), warning.await()) }
+        val finished = withTimeoutOrNull(timeoutMs) {
+            val recovery = (storageOpen.await() as? StorageStatus.NeedsRecovery)?.reason
+            StartupResult(profile.await(), warning.await(), recovery)
+        }
         finished ?: StartupResult(
             profile = if (profile.isCompleted) profile.await() else null,
             warning = ProbeResult.Unreachable,
         ).also {
+            // A slow open keeps going in the background; the app follows LocalStorage.status.
             profile.cancel()
             warning.cancel()
         }

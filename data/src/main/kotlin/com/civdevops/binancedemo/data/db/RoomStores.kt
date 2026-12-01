@@ -18,6 +18,8 @@ import com.civdevops.binancedemo.domain.trading.TradeStore
 import com.civdevops.binancedemo.domain.trading.TradeTransaction
 import com.civdevops.binancedemo.domain.trading.Wallet
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
 /**
@@ -27,13 +29,33 @@ import kotlinx.coroutines.flow.map
 internal suspend fun <R> BinanceDemoDatabase.writeTransaction(block: suspend () -> R): R =
     useWriterConnection { transactor -> transactor.immediateTransaction { block() } }
 
+/**
+ * Where a store gets its database: [DatabaseHolder] in the app (it waits until startup has opened the
+ * encrypted file), or an already-open database in tests.
+ */
+fun interface DatabaseSource {
+    suspend fun get(): BinanceDemoDatabase
+
+    companion object {
+        fun of(db: BinanceDemoDatabase) = DatabaseSource { db }
+    }
+}
+
+/** A flow over the database once it is open. */
+private fun <T> DatabaseSource.observe(block: (BinanceDemoDatabase) -> Flow<T>): Flow<T> =
+    flow { emitAll(block(get())) }
+
 /** The order path's storage (spec §8.3). No network access here (spec §3 #8). */
-class RoomTradeStore(private val db: BinanceDemoDatabase, private val wallClock: WallClock) : TradeStore {
+class RoomTradeStore(private val source: DatabaseSource, private val wallClock: WallClock) : TradeStore {
 
-    override suspend fun <R> transaction(block: suspend TradeTransaction.() -> R): R =
-        db.writeTransaction { RoomTradeTransaction().block() }
+    constructor(db: BinanceDemoDatabase, wallClock: WallClock) : this(DatabaseSource.of(db), wallClock)
 
-    private inner class RoomTradeTransaction : TradeTransaction {
+    override suspend fun <R> transaction(block: suspend TradeTransaction.() -> R): R {
+        val db = source.get()
+        return db.writeTransaction { RoomTradeTransaction(db).block() }
+    }
+
+    private inner class RoomTradeTransaction(private val db: BinanceDemoDatabase) : TradeTransaction {
         override suspend fun findTrade(clientOrderId: String): Trade? =
             db.tradeDao().findById(clientOrderId)?.toDomain()
 
@@ -53,35 +75,50 @@ class RoomTradeStore(private val db: BinanceDemoDatabase, private val wallClock:
     }
 }
 
-class RoomProfileRepository(private val db: BinanceDemoDatabase, private val wallClock: WallClock) :
+class RoomProfileRepository(private val source: DatabaseSource, private val wallClock: WallClock) :
     ProfileRepository {
 
-    override fun observeProfile(profileId: String): Flow<Profile?> =
-        db.profileDao().observe(profileId).map { it?.toDomain() }
+    constructor(db: BinanceDemoDatabase, wallClock: WallClock) : this(DatabaseSource.of(db), wallClock)
 
-    override suspend fun createIfAbsent(profile: Profile): Boolean = db.writeTransaction {
+    override fun observeProfile(profileId: String): Flow<Profile?> =
+        source.observe { db -> db.profileDao().observe(profileId).map { it?.toDomain() } }
+
+    override suspend fun createIfAbsent(profile: Profile): Boolean {
+        val db = source.get()
+        return db.writeTransaction { seed(db, profile) }
+    }
+
+    private suspend fun seed(db: BinanceDemoDatabase, profile: Profile): Boolean {
         val created = db.profileDao().insertIfAbsent(profile.toEntity()) != -1L
         if (created) {
             val seed = Wallet(profile.id, profile.initialUsd, Btc.ZERO, version = 0)
             db.walletDao().insert(seed.toEntity(updatedAt = wallClock.nowMillis()))
         }
-        created
+        return created
     }
 }
 
-class RoomPortfolioRepository(private val db: BinanceDemoDatabase, private val wallClock: WallClock) :
+class RoomPortfolioRepository(private val source: DatabaseSource, private val wallClock: WallClock) :
     PortfolioRepository {
 
+    constructor(db: BinanceDemoDatabase, wallClock: WallClock) : this(DatabaseSource.of(db), wallClock)
+
     override fun observeWallet(profileId: String): Flow<Wallet?> =
-        db.walletDao().observe(profileId).map { it?.toDomain() }
+        source.observe { db -> db.walletDao().observe(profileId).map { it?.toDomain() } }
 
-    override fun observeTrades(profileId: String): Flow<List<Trade>> =
+    override fun observeTrades(profileId: String): Flow<List<Trade>> = source.observe { db ->
         db.tradeDao().observeNewestFirst(profileId).map { rows -> rows.map { it.toDomain() } }
+    }
 
-    override suspend fun resetPortfolio(profileId: String): Boolean = db.writeTransaction {
+    override suspend fun resetPortfolio(profileId: String): Boolean {
+        val db = source.get()
+        return db.writeTransaction { reset(db, profileId) }
+    }
+
+    private suspend fun reset(db: BinanceDemoDatabase, profileId: String): Boolean {
         val profile = db.profileDao().get(profileId)?.toDomain()
         val wallet = db.walletDao().get(profileId)
-        if (profile == null || wallet == null) {
+        return if (profile == null || wallet == null) {
             false
         } else {
             db.tradeDao().deleteForProfile(profileId)
@@ -100,23 +137,29 @@ class RoomPortfolioRepository(private val db: BinanceDemoDatabase, private val w
     }
 }
 
-class RoomValuationRepository(private val db: BinanceDemoDatabase) : ValuationRepository {
-    override fun observe(profileId: String): Flow<ValuationSnapshot?> =
-        db.valuationDao().observe(profileId).map { it?.toDomain() }
+class RoomValuationRepository(private val source: DatabaseSource) : ValuationRepository {
+    constructor(db: BinanceDemoDatabase) : this(DatabaseSource.of(db))
 
-    override suspend fun save(snapshot: ValuationSnapshot) = db.valuationDao().upsert(snapshot.toEntity())
+    override fun observe(profileId: String): Flow<ValuationSnapshot?> =
+        source.observe { db -> db.valuationDao().observe(profileId).map { it?.toDomain() } }
+
+    override suspend fun save(snapshot: ValuationSnapshot) = source.get().valuationDao().upsert(snapshot.toEntity())
 }
 
 class RoomCandleCache(
-    private val db: BinanceDemoDatabase,
+    private val source: DatabaseSource,
     private val maxCandles: Int = BINANCE_CHART_MAX_CACHED_CANDLES,
 ) : CandleCache {
 
+    constructor(db: BinanceDemoDatabase, maxCandles: Int = BINANCE_CHART_MAX_CACHED_CANDLES) :
+        this(DatabaseSource.of(db), maxCandles)
+
     override suspend fun load(interval: CandleInterval): List<Candle> =
-        db.candleDao().load(interval.code).map { it.toDomain() }
+        source.get().candleDao().load(interval.code).map { it.toDomain() }
 
     override suspend fun save(interval: CandleInterval, candles: List<Candle>) {
         if (candles.isEmpty()) return
+        val db = source.get()
         db.writeTransaction {
             db.candleDao().upsert(candles.map { it.toEntity(interval) })
             db.candleDao().trim(interval.code, maxCandles)

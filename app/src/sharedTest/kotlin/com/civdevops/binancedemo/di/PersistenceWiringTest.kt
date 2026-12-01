@@ -8,6 +8,8 @@ import com.civdevops.binancedemo.domain.portfolio.ValuationRepository
 import com.civdevops.binancedemo.domain.profile.Profile
 import com.civdevops.binancedemo.domain.profile.ProfileRepository
 import com.civdevops.binancedemo.domain.profile.ProfileType
+import com.civdevops.binancedemo.domain.startup.LocalStorage
+import com.civdevops.binancedemo.domain.startup.StorageStatus
 import com.civdevops.binancedemo.domain.time.ElapsedClock
 import com.civdevops.binancedemo.domain.trading.OrderRequest
 import com.civdevops.binancedemo.domain.trading.OrderResult
@@ -52,8 +54,14 @@ class PersistenceWiringTest {
 
     @Inject lateinit var elapsedClock: ElapsedClock
 
+    @Inject lateinit var storage: LocalStorage
+
+    /** Startup step 1 opens the database; this test uses the graph without startup, so it opens it. */
     @Before
-    fun inject() = hiltRule.inject()
+    fun inject() {
+        hiltRule.inject()
+        runBlocking { assertEquals(StorageStatus.Ready, storage.open()) }
+    }
 
     @Test
     fun aDemoProfileCanTrade_throughTheInjectedGraph() = runBlocking {

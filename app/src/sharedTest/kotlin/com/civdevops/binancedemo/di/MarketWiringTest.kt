@@ -6,6 +6,7 @@ import com.civdevops.binancedemo.data.binance.MarketStreamManager
 import com.civdevops.binancedemo.domain.config.AppConfig
 import com.civdevops.binancedemo.domain.config.StaticConfigRepository
 import com.civdevops.binancedemo.domain.market.StreamState
+import com.civdevops.binancedemo.domain.startup.LocalStorage
 import com.civdevops.binancedemo.domain.trading.TradingRulesProvider
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -41,8 +42,14 @@ class MarketWiringTest {
 
     @Inject lateinit var config: StaticConfigRepository
 
+    @Inject lateinit var storage: LocalStorage
+
+    /** The stream reads its candle cache from the database, which startup step 1 opens. */
     @Before
-    fun inject() = hiltRule.inject()
+    fun inject() {
+        hiltRule.inject()
+        runBlocking { storage.open() }
+    }
 
     @Test
     fun theStreamManager_isOnePerProcess() {
