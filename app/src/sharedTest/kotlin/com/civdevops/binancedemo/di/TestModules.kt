@@ -1,12 +1,20 @@
 package com.civdevops.binancedemo.di
 
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStoreFile
 import com.civdevops.binancedemo.core.testing.fakes.FakeAppForeground
 import com.civdevops.binancedemo.core.testing.fakes.FakeConnectivityMonitor
 import com.civdevops.binancedemo.core.testing.fakes.FakeMarketFeed
 import com.civdevops.binancedemo.core.testing.fakes.FakeStartupProbe
 import com.civdevops.binancedemo.core.testing.fakes.InMemoryUiSettings
+import com.civdevops.binancedemo.data.di.ApplicationScope
 import com.civdevops.binancedemo.data.di.DeviceStateModule
 import com.civdevops.binancedemo.data.di.MarketRepositoryModule
+import com.civdevops.binancedemo.data.di.MarketStateStore
+import com.civdevops.binancedemo.data.di.MarketStateStoreModule
 import com.civdevops.binancedemo.data.di.SessionModule
 import com.civdevops.binancedemo.data.di.StartupProbeModule
 import com.civdevops.binancedemo.domain.config.ConfigRepository
@@ -21,9 +29,13 @@ import com.civdevops.binancedemo.domain.testing.InMemorySessionStore
 import com.civdevops.binancedemo.domain.time.ElapsedClock
 import dagger.Module
 import dagger.Provides
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.hilt.testing.TestInstallIn
+import java.util.UUID
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 
 /** Screens read a market the test drives (spec §11.3). The real stream still runs, on offline transports. */
 @Module
@@ -85,4 +97,23 @@ object TestStartupProbeModule {
 
     @Provides
     fun bindProbe(probe: FakeStartupProbe): StartupProbe = probe
+}
+
+/**
+ * A fresh market-state file per test. Each test builds a new Hilt component in the same process, and
+ * the previous test's DataStore is still active: two DataStores on one file must never exist.
+ */
+@Module
+@TestInstallIn(components = [SingletonComponent::class], replaces = [MarketStateStoreModule::class])
+object TestMarketStateStoreModule {
+    @Provides
+    @Singleton
+    @MarketStateStore
+    fun provideMarketStateDataStore(
+        @ApplicationContext context: Context,
+        @ApplicationScope scope: CoroutineScope,
+    ): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create(scope = CoroutineScope(scope.coroutineContext + Dispatchers.IO)) {
+            context.preferencesDataStoreFile("market_state_test_${UUID.randomUUID()}")
+        }
 }

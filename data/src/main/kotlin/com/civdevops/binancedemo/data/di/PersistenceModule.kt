@@ -70,17 +70,6 @@ object PersistenceModule {
 
     @Provides
     @Singleton
-    @MarketStateStore
-    fun provideMarketStateDataStore(
-        @ApplicationContext context: Context,
-        @ApplicationScope scope: CoroutineScope,
-        @IoDispatcher io: CoroutineDispatcher,
-    ): DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = CoroutineScope(scope.coroutineContext + io)) {
-        context.preferencesDataStoreFile("market_state")
-    }
-
-    @Provides
-    @Singleton
     fun provideTradeStore(db: BinanceDemoDatabase, wallClock: WallClock): TradeStore = RoomTradeStore(db, wallClock)
 
     @Provides
@@ -109,6 +98,25 @@ object PersistenceModule {
     @Provides
     @Singleton
     fun provideClockStore(@MarketStateStore store: DataStore<Preferences>): ClockStore = DataStoreClockStore(store)
+}
+
+/**
+ * The cooldown and clock-sync DataStore (one file per process). Instrumented UI tests replace this
+ * module: each test builds a new Hilt component, and two DataStores on one file must never be active.
+ */
+@Module
+@InstallIn(SingletonComponent::class)
+object MarketStateStoreModule {
+    @Provides
+    @Singleton
+    @MarketStateStore
+    fun provideMarketStateDataStore(
+        @ApplicationContext context: Context,
+        @ApplicationScope scope: CoroutineScope,
+        @IoDispatcher io: CoroutineDispatcher,
+    ): DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = CoroutineScope(scope.coroutineContext + io)) {
+        context.preferencesDataStoreFile("market_state")
+    }
 }
 
 @Module
