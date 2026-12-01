@@ -117,7 +117,20 @@ jobs:
       - name: Decode Firebase config
         if: steps.secrets.outputs.present == 'true'
         run: echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/google-services.json
-      # Release signing from RELEASE_KEYSTORE_B64 is wired in Phase 6 (spec §9.5).
+      - name: Decode release keystore
+        if: steps.secrets.outputs.present == 'true'
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          echo "$RELEASE_KEYSTORE_B64" | base64 --decode > release.jks
+          {
+            echo "storeFile=release.jks"
+            echo "storePassword=$RELEASE_STORE_PASSWORD"
+            echo "keyAlias=$RELEASE_KEY_ALIAS"
+            echo "keyPassword=$RELEASE_KEY_PASSWORD"
+          } > keystore.properties
       - name: assembleRelease
         if: steps.secrets.outputs.present == 'true'
         run: ./gradlew assembleRelease

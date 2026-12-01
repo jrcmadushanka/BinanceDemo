@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.binancedemo.android.application)
     alias(libs.plugins.binancedemo.android.compose)
@@ -16,12 +18,29 @@ android {
         testInstrumentationRunner = "com.civdevops.binancedemo.core.testing.HiltTestRunner"
     }
 
+    // Release signing (spec §9.5): from the gitignored keystore.properties when it exists (the owner's
+    // machine, or CI from secrets). Without it, release is signed with the debug key so a clean clone
+    // can still build and install it; that APK is for local testing only, never distributed.
+    val keystoreFile = rootProject.file("keystore.properties")
+    if (keystoreFile.exists()) {
+        val keystore = Properties().apply { keystoreFile.inputStream().use(::load) }
+        signingConfigs.create("release") {
+            storeFile = rootProject.file(keystore.getProperty("storeFile"))
+            storePassword = keystore.getProperty("storePassword")
+            keyAlias = keystore.getProperty("keyAlias")
+            keyPassword = keystore.getProperty("keyPassword")
+        }
+    }
+
     buildTypes {
         release {
-            // R8 full mode, keep rules and signing arrive in Phase 6 (spec §9.5).
+            // R8 full mode (the AGP 9 default), resource shrinking and proguard-android-optimize.txt.
             optimization {
-                enable = false
+                enable = true
             }
+            proguardFiles("proguard-rules.pro")
+            isDebuggable = false
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
