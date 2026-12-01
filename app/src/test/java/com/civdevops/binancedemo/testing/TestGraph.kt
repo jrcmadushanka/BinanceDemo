@@ -7,6 +7,7 @@ import com.civdevops.binancedemo.core.testing.fakes.InMemoryPortfolio
 import com.civdevops.binancedemo.core.testing.fakes.InMemoryUiSettings
 import com.civdevops.binancedemo.domain.auth.AccountAuth
 import com.civdevops.binancedemo.domain.config.StaticConfigRepository
+import com.civdevops.binancedemo.domain.integrity.IntegrityMonitor
 import com.civdevops.binancedemo.domain.portfolio.ValuationSnapshotter
 import com.civdevops.binancedemo.domain.session.SessionManager
 import com.civdevops.binancedemo.domain.startup.StartupCoordinator
@@ -40,7 +41,17 @@ class TestGraph {
     val storage = FakeLocalStorage()
     val serverClock = ServerClock(clock, clock)
     val rules = MarketHaltTradingRules({ feed.halted.value })
-    val placeOrder = PlaceMarketOrderUseCase(portfolio.store, valuations, rules, serverClock, clock)
+    val integrity = IntegrityMonitor(portfolio, portfolio.store.sealer)
+    val placeOrder =
+        PlaceMarketOrderUseCase(
+            portfolio.store,
+            valuations,
+            rules,
+            serverClock,
+            clock,
+            portfolio.store.sealer,
+            integrity,
+        )
     val status = ConnectionStatusSource(feed, connectivity, clock)
     var marketRestored = 0
 
@@ -55,5 +66,5 @@ class TestGraph {
     )
 
     fun sessionWork(scope: CoroutineScope) =
-        SessionWork(scope, session, portfolio, feed, ValuationSnapshotter(valuations, clock, serverClock))
+        SessionWork(scope, session, portfolio, feed, ValuationSnapshotter(valuations, clock, serverClock), integrity)
 }

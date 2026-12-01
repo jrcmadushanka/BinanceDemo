@@ -29,6 +29,8 @@ import com.civdevops.binancedemo.domain.market.ratelimit.RateLimitState
 import com.civdevops.binancedemo.domain.profile.Profile
 import com.civdevops.binancedemo.domain.profile.ProfileType
 import com.civdevops.binancedemo.domain.session.ThemeMode
+import com.civdevops.binancedemo.feature.security.DeviceRiskList
+import com.civdevops.binancedemo.feature.security.DeviceRiskViewModel
 import com.civdevops.binancedemo.ui.common.TimeText
 import com.civdevops.binancedemo.ui.common.statusLabel
 
@@ -61,6 +63,9 @@ fun SettingsScreen(profile: Profile, viewModel: SettingsViewModel = hiltViewMode
         HorizontalDivider()
 
         NotificationsSection()
+        HorizontalDivider()
+
+        SecuritySection()
         HorizontalDivider()
 
         Section(stringResource(R.string.settings_theme))
@@ -151,6 +156,14 @@ private fun EmailVerificationRow(verification: EmailVerification, onResend: () -
             Text(stringResource(R.string.settings_resend_verification))
         }
     }
+}
+
+/** Settings → Security (spec §6.14): device risk signals, shown whatever the banner flag says. */
+@Composable
+private fun SecuritySection(viewModel: DeviceRiskViewModel = hiltViewModel()) {
+    val risk by viewModel.state.collectAsStateWithLifecycle()
+    Section(stringResource(R.string.settings_security))
+    DeviceRiskList(risk.signals)
 }
 
 /**

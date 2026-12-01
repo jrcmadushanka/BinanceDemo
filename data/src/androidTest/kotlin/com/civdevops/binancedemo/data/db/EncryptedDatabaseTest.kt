@@ -15,6 +15,7 @@ import com.civdevops.binancedemo.domain.profile.Profile
 import com.civdevops.binancedemo.domain.profile.ProfileType
 import com.civdevops.binancedemo.domain.startup.RecoveryReason
 import com.civdevops.binancedemo.domain.startup.StorageStatus
+import com.civdevops.binancedemo.domain.testing.testSealer
 import com.civdevops.binancedemo.domain.time.WallClock
 import com.civdevops.binancedemo.domain.trading.Side
 import com.civdevops.binancedemo.domain.trading.Trade
@@ -47,6 +48,7 @@ class EncryptedDatabaseTest {
     private val keyFile = File(context.noBackupFilesDir, "encrypted-test.key.enc")
     private val keys = KeystoreKeyProvider(alias)
     private val clock = WallClock { 1_000L }
+    private val sealer = testSealer()
     private val profile = Profile("p1", ProfileType.DEMO, "Demo", Usd.parse("10000.00"), 0L)
 
     private fun factory() = EncryptedDatabaseFactory(
@@ -69,7 +71,7 @@ class EncryptedDatabaseTest {
     fun theFile_isNotPlainSqlite() = runBlocking {
         val holder = holder()
         assertEquals(StorageStatus.Ready, holder.open())
-        RoomProfileRepository(holder, clock).createIfAbsent(profile)
+        RoomProfileRepository(holder, clock, sealer).createIfAbsent(profile)
         holder.get().close()
 
         val header = context.getDatabasePath(name).inputStream().use { it.readNBytes(16) }
@@ -82,7 +84,7 @@ class EncryptedDatabaseTest {
     fun aWrongKey_cannotOpenTheFile() = runBlocking {
         val holder = holder()
         holder.open()
-        RoomProfileRepository(holder, clock).createIfAbsent(profile)
+        RoomProfileRepository(holder, clock, sealer).createIfAbsent(profile)
         holder.get().close()
 
         val wrongKey = PassphraseStore.rawKey(ByteArray(32) { 7 })
@@ -99,21 +101,21 @@ class EncryptedDatabaseTest {
     fun aTradeRoundTrip_survivesAReopen_withTheZeroedPassphrase() = runBlocking {
         val first = holder()
         first.open()
-        RoomProfileRepository(first, clock).createIfAbsent(profile)
+        RoomProfileRepository(first, clock, sealer).createIfAbsent(profile)
         val store = RoomTradeStore(first, clock)
         // The passphrase was zeroed when the database opened; writes must keep working.
         store.transaction {
             val wallet = checkNotNull(wallet("p1"))
             val after = Wallet("p1", Usd.parse("9000.00"), Btc.parse("0.01500000"), wallet.version + 1)
-            check(updateWallet(after, wallet.version))
+            check(updateWallet(after, wallet.version, seal = null))
             insertTrade(trade(after))
         }
         first.get().close()
 
         val second = holder()
         assertEquals(StorageStatus.Ready, second.open())
-        val wallet = RoomPortfolioRepository(second, clock).observeWallet("p1").first()
-        val trades = RoomPortfolioRepository(second, clock).observeTrades("p1").first()
+        val wallet = RoomPortfolioRepository(second, clock, sealer).observeWallet("p1").first()
+        val trades = RoomPortfolioRepository(second, clock, sealer).observeTrades("p1").first()
         second.get().close()
 
         assertEquals(Usd.parse("9000.00"), wallet?.usd)
@@ -124,7 +126,7 @@ class EncryptedDatabaseTest {
     fun aLostKeystoreKey_needsRecovery_andStartFreshReseeds() = runBlocking {
         val first = holder()
         first.open()
-        RoomProfileRepository(first, clock).createIfAbsent(profile)
+        RoomProfileRepository(first, clock, sealer).createIfAbsent(profile)
         first.get().close()
 
         keys.deleteKey()
@@ -134,10 +136,13 @@ class EncryptedDatabaseTest {
         assertTrue("nothing deleted before the user confirms", context.getDatabasePath(name).exists())
 
         assertEquals(StorageStatus.Ready, second.startFresh())
-        val profiles = RoomProfileRepository(second, clock)
+        val profiles = RoomProfileRepository(second, clock, sealer)
         assertNull("the old portfolio is gone", profiles.observeProfile("p1").first())
         assertTrue(profiles.createIfAbsent(profile))
-        assertEquals(Usd.parse("10000.00"), RoomPortfolioRepository(second, clock).observeWallet("p1").first()?.usd)
+        assertEquals(
+            Usd.parse("10000.00"),
+            RoomPortfolioRepository(second, clock, sealer).observeWallet("p1").first()?.usd,
+        )
         second.get().close()
     }
 
@@ -160,7 +165,7 @@ class EncryptedDatabaseTest {
 
         val second = holder()
         assertEquals(StorageStatus.Ready, second.open())
-        assertFalse(RoomProfileRepository(second, clock).observeProfile("p1").first() != null)
+        assertFalse(RoomProfileRepository(second, clock, sealer).observeProfile("p1").first() != null)
         second.get().close()
     }
 

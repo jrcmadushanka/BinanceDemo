@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.civdevops.binancedemo.data.push.PushRegistrationStore
 import com.civdevops.binancedemo.domain.session.SessionStore
@@ -51,6 +52,13 @@ class DataStoreSessionStore(private val store: DataStore<Preferences>) :
         store.edit { it[NOTIFICATION_PROMPT] = true }
     }
 
+    override val riskBannerDismissedVersion: Flow<Long?> =
+        store.data.map { it[RISK_BANNER_DISMISSED] }.distinctUntilChanged()
+
+    override suspend fun dismissRiskBanner(appVersion: Long) {
+        store.edit { it[RISK_BANNER_DISMISSED] = appVersion }
+    }
+
     override suspend fun saveRegistrationId(id: String?) {
         store.edit { if (id == null) it.remove(FCM_REGISTRATION) else it[FCM_REGISTRATION] = id }
     }
@@ -61,5 +69,6 @@ class DataStoreSessionStore(private val store: DataStore<Preferences>) :
         val ACTIVE = stringPreferencesKey("active_profile_id")
         val DEMO = stringPreferencesKey("demo_profile_id")
         val THEME = stringPreferencesKey("theme_mode")
+        val RISK_BANNER_DISMISSED = longPreferencesKey("risk_banner_dismissed_version")
     }
 }

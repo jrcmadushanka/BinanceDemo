@@ -36,7 +36,7 @@ interface WalletDao {
     /** Optimistic write (spec §8.3): returns 0 if the stored version is no longer [expectedVersion]. */
     @Query(
         """
-        UPDATE wallet SET usd = :usd, btc = :btc, version = :version, updatedAt = :updatedAt
+        UPDATE wallet SET usd = :usd, btc = :btc, version = :version, seal = :seal, updatedAt = :updatedAt
         WHERE profileId = :profileId AND version = :expectedVersion
         """,
     )
@@ -46,6 +46,7 @@ interface WalletDao {
         usd: String,
         btc: String,
         version: Long,
+        seal: String?,
         updatedAt: Long,
         expectedVersion: Long,
     ): Int
@@ -62,6 +63,14 @@ interface TradeDao {
 
     @Query("SELECT * FROM trade WHERE profileId = :profileId ORDER BY sequence DESC")
     fun observeNewestFirst(profileId: String): Flow<List<TradeEntity>>
+
+    /** The ledger in order, for the integrity replay (spec §9.4). */
+    @Query("SELECT * FROM trade WHERE profileId = :profileId ORDER BY sequence ASC")
+    suspend fun ledger(profileId: String): List<TradeEntity>
+
+    /** The newest trade's MAC: the head of the chain. */
+    @Query("SELECT mac FROM trade WHERE profileId = :profileId ORDER BY sequence DESC LIMIT 1")
+    suspend fun lastMac(profileId: String): String?
 
     @Query("DELETE FROM trade WHERE profileId = :profileId")
     suspend fun deleteForProfile(profileId: String)

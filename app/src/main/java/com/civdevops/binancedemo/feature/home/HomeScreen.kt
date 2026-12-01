@@ -33,6 +33,8 @@ import com.civdevops.binancedemo.core.designsystem.theme.LocalTradeColors
 import com.civdevops.binancedemo.domain.money.isNegative
 import com.civdevops.binancedemo.domain.trading.Side
 import com.civdevops.binancedemo.domain.trading.Trade
+import com.civdevops.binancedemo.feature.security.DeviceRiskBanner
+import com.civdevops.binancedemo.feature.security.DeviceRiskViewModel
 import com.civdevops.binancedemo.ui.common.LocalMoneyFormatter
 import com.civdevops.binancedemo.ui.common.TimeText
 
@@ -50,8 +52,10 @@ fun HomeScreen(
     onViewAll: () -> Unit,
     onTradeClick: (String) -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
+    riskViewModel: DeviceRiskViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val risk by riskViewModel.state.collectAsStateWithLifecycle()
     LazyColumn(
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -62,6 +66,7 @@ fun HomeScreen(
                 style = MaterialTheme.typography.titleLarge,
             )
         }
+        if (risk.bannerVisible) item { DeviceRiskBanner(onDismiss = riskViewModel::dismissBanner) }
         item { PortfolioCard(state) }
         item { MarketCard(state, onTrade) }
         item {

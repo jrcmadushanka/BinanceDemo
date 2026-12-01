@@ -3,6 +3,7 @@ package com.civdevops.binancedemo.feature.portfolio
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.civdevops.binancedemo.domain.config.ConfigRepository
+import com.civdevops.binancedemo.domain.integrity.IntegrityMonitor
 import com.civdevops.binancedemo.domain.market.ConnectionStatus
 import com.civdevops.binancedemo.domain.market.MarketRepository
 import com.civdevops.binancedemo.domain.money.Usd
@@ -54,6 +55,7 @@ class PortfolioViewModel @Inject constructor(
     market: MarketRepository,
     config: ConfigRepository,
     statusSource: ConnectionStatusSource,
+    private val integrity: IntegrityMonitor,
 ) : ViewModel() {
 
     private data class Local(val dialog: ResetDialog? = null, val resetDone: Boolean = false)
@@ -102,6 +104,8 @@ class PortfolioViewModel @Inject constructor(
         viewModelScope.launch {
             val profile = session.activeProfile.first()
             val done = profile != null && portfolio.resetPortfolio(profile.id)
+            // A reset is the only way out of IntegrityLocked (spec §9.4): re-check the fresh ledger.
+            if (done) integrity.verify(profile.id)
             local.update { it.copy(dialog = null, resetDone = done) }
         }
     }

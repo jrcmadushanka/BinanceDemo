@@ -27,6 +27,10 @@ data class Trade(
     val quoteTime: Long,
     val executedAt: Long,
     val clockSynced: Boolean,
+    /** The previous trade's MAC (spec §9.4); null for the first trade. */
+    val prevMac: String? = null,
+    /** `HMAC(canonical(trade) ‖ prevMac)`, set by the order path. */
+    val mac: String? = null,
 ) : LedgerEntry {
 
     /** The fill this trade recorded. [receivedElapsed] is not stored (it is only valid for one boot). */
@@ -70,13 +74,22 @@ interface TradeStore {
     suspend fun <R> transaction(block: suspend TradeTransaction.() -> R): R
 }
 
+/** What the order path needs to check and extend the seal (spec §9.4). */
+data class SealState(val seal: String?, val lastTradeMac: String?)
+
 interface TradeTransaction {
     suspend fun findTrade(clientOrderId: String): Trade?
 
     suspend fun wallet(profileId: String): Wallet?
 
-    /** Writes [wallet] only if the stored version is still [expectedVersion]; returns false otherwise. */
-    suspend fun updateWallet(wallet: Wallet, expectedVersion: Long): Boolean
+    /** The wallet's stored seal and the newest trade's MAC (spec §9.4). */
+    suspend fun sealState(profileId: String): SealState
+
+    /**
+     * Writes [wallet] and its [seal] only if the stored version is still [expectedVersion]; returns
+     * false otherwise.
+     */
+    suspend fun updateWallet(wallet: Wallet, expectedVersion: Long, seal: String?): Boolean
 
     /** Inserts [trade] and returns its assigned sequence. Throws if the id already exists. */
     suspend fun insertTrade(trade: Trade): Long

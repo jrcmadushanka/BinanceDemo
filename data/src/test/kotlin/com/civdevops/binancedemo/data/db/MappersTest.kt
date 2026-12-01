@@ -16,9 +16,9 @@ class MappersTest {
 
     @Test
     fun wallet_isStoredAtFixedScale() {
-        val row = Wallet("a", Usd.parse("9000"), Btc.parse("0.5"), 3).toEntity(updatedAt = 7L)
+        val row = Wallet("a", Usd.parse("9000"), Btc.parse("0.5"), 3).toEntity(seal = "s1", updatedAt = 7L)
 
-        assertEquals(WalletEntity("a", "9000.00", "0.50000000", 3, seal = null, updatedAt = 7L), row)
+        assertEquals(WalletEntity("a", "9000.00", "0.50000000", 3, seal = "s1", updatedAt = 7L), row)
         assertEquals(Wallet("a", Usd.parse("9000.00"), Btc.parse("0.5"), 3), row.toDomain())
     }
 

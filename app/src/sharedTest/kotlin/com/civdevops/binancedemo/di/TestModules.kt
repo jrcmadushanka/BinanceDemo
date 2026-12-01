@@ -26,6 +26,8 @@ import com.civdevops.binancedemo.domain.diagnostics.CrashReporter
 import com.civdevops.binancedemo.domain.market.MarketRepository
 import com.civdevops.binancedemo.domain.network.AppForeground
 import com.civdevops.binancedemo.domain.network.ConnectivityMonitor
+import com.civdevops.binancedemo.domain.security.DeviceRisk
+import com.civdevops.binancedemo.domain.security.DeviceRiskDetector
 import com.civdevops.binancedemo.domain.session.SessionStore
 import com.civdevops.binancedemo.domain.session.UiSettingsStore
 import com.civdevops.binancedemo.domain.startup.StartupProbe
@@ -34,6 +36,7 @@ import com.civdevops.binancedemo.domain.testing.InMemorySessionStore
 import com.civdevops.binancedemo.domain.testing.RecordingCrashReporter
 import com.civdevops.binancedemo.domain.time.ElapsedClock
 import com.civdevops.binancedemo.feature.auth.GoogleIdTokenSource
+import com.civdevops.binancedemo.feature.security.AppVersion
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -159,4 +162,15 @@ object TestMarketStateStoreModule {
         PreferenceDataStoreFactory.create(scope = CoroutineScope(scope.coroutineContext + Dispatchers.IO)) {
             context.preferencesDataStoreFile("market_state_test_${UUID.randomUUID()}")
         }
+}
+
+/** UI tests run with no device risk signal, so the Home banner never covers other scenarios. */
+@Module
+@TestInstallIn(components = [SingletonComponent::class], replaces = [SecurityModule::class])
+object TestSecurityModule {
+    @Provides
+    fun provideDeviceRiskDetector(): DeviceRiskDetector = DeviceRiskDetector { DeviceRisk.NONE }
+
+    @Provides
+    fun provideAppVersion(): AppVersion = AppVersion(1)
 }

@@ -52,6 +52,7 @@ import com.civdevops.binancedemo.navigation.TOP_LEVEL
 import com.civdevops.binancedemo.navigation.TradeDetailRoute
 import com.civdevops.binancedemo.navigation.rememberNavigationState
 import com.civdevops.binancedemo.ui.common.ConnectionChip
+import com.civdevops.binancedemo.ui.common.IntegrityBanner
 import com.civdevops.binancedemo.ui.common.MarketBanner
 
 const val SETTINGS_BUTTON_TAG = "settings_button"
@@ -71,6 +72,7 @@ fun MainScreen(profile: Profile, pendingRoute: DeepLinkRoute? = null, onRouteHan
     val tradeViewModel: TradeViewModel = hiltViewModel()
     val shell: ShellViewModel = hiltViewModel()
     val status by shell.status.collectAsStateWithLifecycle()
+    val integrityLocked by shell.integrityLocked.collectAsStateWithLifecycle()
     val currentStack = navigationState.backStacks.getValue(navigationState.topLevelRoute)
     val onSubScreen = currentStack.size > 1
     val openTrade: (Side) -> Unit = tradeViewModel::open
@@ -116,6 +118,7 @@ fun MainScreen(profile: Profile, pendingRoute: DeepLinkRoute? = null, onRouteHan
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
+            if (integrityLocked) IntegrityBanner(onReset = { navigator.navigate(PortfolioRoute) })
             MarketBanner(status)
             NavDisplay(
                 entries = navigationState.toDecoratedEntries(

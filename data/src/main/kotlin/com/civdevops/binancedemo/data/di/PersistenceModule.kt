@@ -10,6 +10,7 @@ import com.civdevops.binancedemo.data.db.DatabaseHolder
 import com.civdevops.binancedemo.data.db.DatabaseSource
 import com.civdevops.binancedemo.data.db.EncryptedDatabaseFactory
 import com.civdevops.binancedemo.data.db.RoomCandleCache
+import com.civdevops.binancedemo.data.db.RoomLedgerReader
 import com.civdevops.binancedemo.data.db.RoomPortfolioRepository
 import com.civdevops.binancedemo.data.db.RoomProfileRepository
 import com.civdevops.binancedemo.data.db.RoomTradeStore
@@ -23,9 +24,13 @@ import com.civdevops.binancedemo.data.prefs.DataStoreCooldownStore
 import com.civdevops.binancedemo.data.prefs.DataStoreSessionStore
 import com.civdevops.binancedemo.data.push.PushRegistrationStore
 import com.civdevops.binancedemo.data.security.KeystoreKeyProvider
+import com.civdevops.binancedemo.data.security.KeystoreMacProvider
 import com.civdevops.binancedemo.data.security.NoBackupSecretFile
 import com.civdevops.binancedemo.data.security.PassphraseStore
 import com.civdevops.binancedemo.data.security.secureRandomBytes
+import com.civdevops.binancedemo.domain.integrity.IntegritySealer
+import com.civdevops.binancedemo.domain.integrity.LedgerReader
+import com.civdevops.binancedemo.domain.integrity.MacProvider
 import com.civdevops.binancedemo.domain.market.CandleCache
 import com.civdevops.binancedemo.domain.market.ratelimit.CooldownStore
 import com.civdevops.binancedemo.domain.portfolio.ValuationRepository
@@ -73,6 +78,11 @@ object DatabaseModule {
         )
         return EncryptedDatabaseFactory(context, passphrases)
     }
+
+    /** The ledger MAC keys (spec §9.4). Tests replace this module, so they never touch the Keystore. */
+    @Provides
+    @Singleton
+    fun provideMacProvider(): MacProvider = KeystoreMacProvider()
 }
 
 @Module
@@ -97,13 +107,16 @@ object PersistenceModule {
 
     @Provides
     @Singleton
-    fun providePortfolioRepository(db: DatabaseSource, wallClock: WallClock): PortfolioRepository =
-        RoomPortfolioRepository(db, wallClock)
+    fun providePortfolioRepository(
+        db: DatabaseSource,
+        wallClock: WallClock,
+        sealer: IntegritySealer,
+    ): PortfolioRepository = RoomPortfolioRepository(db, wallClock, sealer)
 
     @Provides
     @Singleton
-    fun provideProfileRepository(db: DatabaseSource, wallClock: WallClock): ProfileRepository =
-        RoomProfileRepository(db, wallClock)
+    fun provideProfileRepository(db: DatabaseSource, wallClock: WallClock, sealer: IntegritySealer): ProfileRepository =
+        RoomProfileRepository(db, wallClock, sealer)
 
     @Provides
     @Singleton
@@ -140,6 +153,18 @@ object MarketStateStoreModule {
     ): DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = CoroutineScope(scope.coroutineContext + io)) {
         context.preferencesDataStoreFile("market_state")
     }
+}
+
+/** Ledger sealing (spec §9.4): the sealer over the bound [MacProvider], and the reader for the full check. */
+@Module
+@InstallIn(SingletonComponent::class)
+object IntegrityModule {
+    @Provides
+    @Singleton
+    fun provideSealer(macs: MacProvider): IntegritySealer = IntegritySealer(macs)
+
+    @Provides
+    fun provideLedgerReader(db: DatabaseSource): LedgerReader = RoomLedgerReader(db)
 }
 
 @Module

@@ -14,4 +14,9 @@ interface UiSettingsStore {
     val notificationPromptShown: Flow<Boolean>
 
     suspend fun setNotificationPromptShown()
+
+    /** The app version whose device risk banner the user dismissed (spec §6.14), or null. */
+    val riskBannerDismissedVersion: Flow<Long?>
+
+    suspend fun dismissRiskBanner(appVersion: Long)
 }

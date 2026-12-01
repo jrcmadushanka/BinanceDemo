@@ -1,6 +1,7 @@
 package com.civdevops.binancedemo.ui.common
 
 import com.civdevops.binancedemo.data.di.ApplicationScope
+import com.civdevops.binancedemo.domain.integrity.IntegrityMonitor
 import com.civdevops.binancedemo.domain.market.ConnectionStatus
 import com.civdevops.binancedemo.domain.market.MarketRepository
 import com.civdevops.binancedemo.domain.market.StreamState
@@ -13,6 +14,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,8 +59,9 @@ class ConnectionStatusSource @Inject constructor(
 }
 
 /**
- * Work that lives as long as a profile is signed in (spec §6.2): the 10 s valuation snapshot. Signing
- * out or switching profile cancels it. Starting is idempotent.
+ * Work that lives as long as a profile is signed in (spec §6.2): the 10 s valuation snapshot, and the
+ * full ledger integrity check in the background at sign-in (spec §9.4). Signing out or switching
+ * profile cancels it. Starting is idempotent.
  */
 @Singleton
 class SessionWork @Inject constructor(
@@ -67,6 +70,7 @@ class SessionWork @Inject constructor(
     private val portfolio: PortfolioRepository,
     private val market: MarketRepository,
     private val snapshotter: ValuationSnapshotter,
+    private val integrity: IntegrityMonitor,
 ) {
     private val started = MutableStateFlow(false)
 
@@ -75,7 +79,12 @@ class SessionWork @Inject constructor(
         if (!started.compareAndSet(expect = false, update = true)) return
         scope.launch {
             session.activeProfile.map { it?.id }.distinctUntilChanged().collectLatest { id ->
-                if (id != null) snapshotter.track(id, portfolio.observeWallet(id), market.quote, market.stale)
+                if (id != null) {
+                    coroutineScope {
+                        launch { integrity.verify(id) }
+                        snapshotter.track(id, portfolio.observeWallet(id), market.quote, market.stale)
+                    }
+                }
             }
         }
     }

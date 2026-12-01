@@ -29,8 +29,8 @@ internal fun Profile.toEntity() = ProfileEntity(id, type.name, displayName, init
 
 internal fun WalletEntity.toDomain() = Wallet(profileId, Usd.parse(usd), Btc.parse(btc), version)
 
-internal fun Wallet.toEntity(updatedAt: Long) =
-    WalletEntity(profileId, usd.toPlain(), btc.toPlain(), version, seal = null, updatedAt = updatedAt)
+internal fun Wallet.toEntity(seal: String?, updatedAt: Long) =
+    WalletEntity(profileId, usd.toPlain(), btc.toPlain(), version, seal = seal, updatedAt = updatedAt)
 
 internal fun TradeEntity.toDomain() = Trade(
     sequence = sequence,
@@ -49,6 +49,8 @@ internal fun TradeEntity.toDomain() = Trade(
     quoteTime = quoteTime,
     executedAt = executedAt,
     clockSynced = clockSynced,
+    prevMac = prevMac,
+    mac = mac,
 )
 
 /** The row for [Trade]; a non-zero sequence is ignored so the database assigns it. */
@@ -68,8 +70,8 @@ internal fun Trade.toEntity() = TradeEntity(
     quoteTime = quoteTime,
     executedAt = executedAt,
     clockSynced = clockSynced,
-    prevMac = null,
-    mac = null,
+    prevMac = prevMac,
+    mac = mac,
 )
 
 internal fun ValuationSnapshotEntity.toDomain() =

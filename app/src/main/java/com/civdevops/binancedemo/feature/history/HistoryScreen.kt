@@ -115,7 +115,11 @@ fun TradeDetailScreen(tradeId: String, viewModel: HistoryViewModel = hiltViewMod
         Detail(stringResource(R.string.trade_detail_sequence), trade.sequence.toString())
         Detail(stringResource(R.string.trade_detail_agg), trade.aggTradeId.toString())
         Detail(stringResource(R.string.trade_receipt_id), trade.id)
-        Detail(stringResource(R.string.trade_detail_integrity), stringResource(R.string.trade_detail_integrity_pending))
+        val seal = trade.mac?.let { stringResource(R.string.trade_detail_integrity_sealed, it.take(MAC_PREVIEW_CHARS)) }
+        Detail(
+            stringResource(R.string.trade_detail_integrity),
+            seal ?: stringResource(R.string.trade_detail_integrity_unsealed),
+        )
     }
 }
 
@@ -126,3 +130,6 @@ private fun Detail(label: String, value: String) {
         Text(value, style = MaterialTheme.typography.bodyLarge)
     }
 }
+
+/** How much of the trade MAC the detail screen shows (spec §9.4); the full value adds nothing for a user. */
+private const val MAC_PREVIEW_CHARS = 12

@@ -11,6 +11,8 @@ import com.civdevops.binancedemo.domain.portfolio.ValuationSnapshot
 import com.civdevops.binancedemo.domain.profile.Profile
 import com.civdevops.binancedemo.domain.profile.ProfileType
 import com.civdevops.binancedemo.domain.testing.FakeClock
+import com.civdevops.binancedemo.domain.testing.testMonitor
+import com.civdevops.binancedemo.domain.testing.testSealer
 import com.civdevops.binancedemo.domain.time.ServerClock
 import com.civdevops.binancedemo.domain.trading.Fill
 import com.civdevops.binancedemo.domain.trading.OrderError
@@ -44,6 +46,7 @@ class PersistenceTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val clock = FakeClock()
+    private val sealer = testSealer()
     private lateinit var db: BinanceDemoDatabase
     private lateinit var profiles: RoomProfileRepository
     private lateinit var portfolio: RoomPortfolioRepository
@@ -52,8 +55,8 @@ class PersistenceTest {
     @Before
     fun setUp() {
         db = Room.inMemoryDatabaseBuilder(context, BinanceDemoDatabase::class.java).build()
-        profiles = RoomProfileRepository(db, clock)
-        portfolio = RoomPortfolioRepository(db, clock)
+        profiles = RoomProfileRepository(db, clock, sealer)
+        portfolio = RoomPortfolioRepository(db, clock, sealer)
         valuations = RoomValuationRepository(db)
     }
 
@@ -66,6 +69,8 @@ class PersistenceTest {
         rules = { TradingRules() },
         serverClock = ServerClock(clock, clock),
         elapsedClock = clock,
+        sealer = sealer,
+        integrity = testMonitor(sealer),
     )
 
     private val placeOrder by lazy { newUseCase() }
@@ -195,7 +200,7 @@ class PersistenceTest {
         profiles.createIfAbsent(profile())
         val newer = Wallet(A, Usd.parse("1.00"), Btc.ZERO, 5)
 
-        val written = RoomTradeStore(db, clock).transaction { updateWallet(newer, expectedVersion = 3) }
+        val written = RoomTradeStore(db, clock).transaction { updateWallet(newer, expectedVersion = 3, seal = null) }
 
         assertFalse(written)
         assertEquals(Wallet(A, Usd.parse("10000.00"), Btc.ZERO, 0), wallet())

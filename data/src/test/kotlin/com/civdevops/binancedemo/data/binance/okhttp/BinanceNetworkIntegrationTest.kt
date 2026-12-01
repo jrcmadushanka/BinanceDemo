@@ -32,6 +32,7 @@ import com.civdevops.binancedemo.domain.money.Price
 import com.civdevops.binancedemo.domain.money.Usd
 import com.civdevops.binancedemo.domain.testing.InMemoryTradeStore
 import com.civdevops.binancedemo.domain.testing.InMemoryValuationRepository
+import com.civdevops.binancedemo.domain.testing.testMonitor
 import com.civdevops.binancedemo.domain.time.ClockSnapshot
 import com.civdevops.binancedemo.domain.time.ClockStore
 import com.civdevops.binancedemo.domain.time.ServerClock
@@ -391,6 +392,8 @@ class BinanceNetworkIntegrationTest {
             MarketHaltTradingRules({ stack.manager.halted.value }),
             stack.serverClock,
             stack.clock,
+            store.sealer,
+            testMonitor(store.sealer),
         )
 
         orderRunning.set(true)

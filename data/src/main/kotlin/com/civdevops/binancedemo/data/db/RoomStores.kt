@@ -2,6 +2,9 @@ package com.civdevops.binancedemo.data.db
 
 import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
+import com.civdevops.binancedemo.domain.integrity.IntegritySealer
+import com.civdevops.binancedemo.domain.integrity.LedgerReader
+import com.civdevops.binancedemo.domain.integrity.LedgerSnapshot
 import com.civdevops.binancedemo.domain.market.BINANCE_CHART_MAX_CACHED_CANDLES
 import com.civdevops.binancedemo.domain.market.Candle
 import com.civdevops.binancedemo.domain.market.CandleCache
@@ -13,6 +16,7 @@ import com.civdevops.binancedemo.domain.profile.Profile
 import com.civdevops.binancedemo.domain.profile.ProfileRepository
 import com.civdevops.binancedemo.domain.time.WallClock
 import com.civdevops.binancedemo.domain.trading.PortfolioRepository
+import com.civdevops.binancedemo.domain.trading.SealState
 import com.civdevops.binancedemo.domain.trading.Trade
 import com.civdevops.binancedemo.domain.trading.TradeStore
 import com.civdevops.binancedemo.domain.trading.TradeTransaction
@@ -61,12 +65,16 @@ class RoomTradeStore(private val source: DatabaseSource, private val wallClock: 
 
         override suspend fun wallet(profileId: String): Wallet? = db.walletDao().get(profileId)?.toDomain()
 
-        override suspend fun updateWallet(wallet: Wallet, expectedVersion: Long): Boolean =
+        override suspend fun sealState(profileId: String): SealState =
+            SealState(seal = db.walletDao().get(profileId)?.seal, lastTradeMac = db.tradeDao().lastMac(profileId))
+
+        override suspend fun updateWallet(wallet: Wallet, expectedVersion: Long, seal: String?): Boolean =
             db.walletDao().updateIfVersion(
                 profileId = wallet.profileId,
                 usd = wallet.usd.toPlain(),
                 btc = wallet.btc.toPlain(),
                 version = wallet.version,
+                seal = seal,
                 updatedAt = wallClock.nowMillis(),
                 expectedVersion = expectedVersion,
             ) == 1
@@ -75,10 +83,15 @@ class RoomTradeStore(private val source: DatabaseSource, private val wallClock: 
     }
 }
 
-class RoomProfileRepository(private val source: DatabaseSource, private val wallClock: WallClock) :
-    ProfileRepository {
+/** Seeds each new profile's wallet with its seal (spec §9.4), creating the profile's MAC key if needed. */
+class RoomProfileRepository(
+    private val source: DatabaseSource,
+    private val wallClock: WallClock,
+    private val sealer: IntegritySealer,
+) : ProfileRepository {
 
-    constructor(db: BinanceDemoDatabase, wallClock: WallClock) : this(DatabaseSource.of(db), wallClock)
+    constructor(db: BinanceDemoDatabase, wallClock: WallClock, sealer: IntegritySealer) :
+        this(DatabaseSource.of(db), wallClock, sealer)
 
     override fun observeProfile(profileId: String): Flow<Profile?> =
         source.observe { db -> db.profileDao().observe(profileId).map { it?.toDomain() } }
@@ -92,16 +105,27 @@ class RoomProfileRepository(private val source: DatabaseSource, private val wall
         val created = db.profileDao().insertIfAbsent(profile.toEntity()) != -1L
         if (created) {
             val seed = Wallet(profile.id, profile.initialUsd, Btc.ZERO, version = 0)
-            db.walletDao().insert(seed.toEntity(updatedAt = wallClock.nowMillis()))
+            sealer.ensureKey(profile.id)
+            db.walletDao().insert(
+                seed.toEntity(seal = sealer.walletSeal(seed, null), updatedAt = wallClock.nowMillis()),
+            )
         }
         return created
     }
 }
 
-class RoomPortfolioRepository(private val source: DatabaseSource, private val wallClock: WallClock) :
-    PortfolioRepository {
+/**
+ * The portfolio read side and the reset. A reset re-seals the fresh wallet and creates a new MAC key if
+ * the old one was lost: the explicit way out of IntegrityLocked (spec §9.4).
+ */
+class RoomPortfolioRepository(
+    private val source: DatabaseSource,
+    private val wallClock: WallClock,
+    private val sealer: IntegritySealer,
+) : PortfolioRepository {
 
-    constructor(db: BinanceDemoDatabase, wallClock: WallClock) : this(DatabaseSource.of(db), wallClock)
+    constructor(db: BinanceDemoDatabase, wallClock: WallClock, sealer: IntegritySealer) :
+        this(DatabaseSource.of(db), wallClock, sealer)
 
     override fun observeWallet(profileId: String): Flow<Wallet?> =
         source.observe { db -> db.walletDao().observe(profileId).map { it?.toDomain() } }
@@ -123,16 +147,40 @@ class RoomPortfolioRepository(private val source: DatabaseSource, private val wa
         } else {
             db.tradeDao().deleteForProfile(profileId)
             db.valuationDao().delete(profileId)
+            val fresh = Wallet(profileId, profile.initialUsd, Btc.ZERO, wallet.version + 1)
+            sealer.ensureKey(profileId)
             val reset = db.walletDao().updateIfVersion(
                 profileId = profileId,
-                usd = profile.initialUsd.toPlain(),
-                btc = Btc.ZERO.toPlain(),
-                version = wallet.version + 1,
+                usd = fresh.usd.toPlain(),
+                btc = fresh.btc.toPlain(),
+                version = fresh.version,
+                seal = sealer.walletSeal(fresh, null),
                 updatedAt = wallClock.nowMillis(),
                 expectedVersion = wallet.version,
             )
             check(reset == 1) { "wallet $profileId changed during the reset" }
             true
+        }
+    }
+}
+
+/** Reads a whole ledger for the integrity check, in one read transaction so it is a consistent snapshot. */
+class RoomLedgerReader(private val source: DatabaseSource) : LedgerReader {
+    override suspend fun load(profileId: String): LedgerSnapshot? {
+        val db = source.get()
+        return db.writeTransaction {
+            val profile = db.profileDao().get(profileId)
+            val wallet = db.walletDao().get(profileId)
+            if (profile == null || wallet == null) {
+                null
+            } else {
+                LedgerSnapshot(
+                    initialUsd = profile.toDomain().initialUsd,
+                    wallet = wallet.toDomain(),
+                    seal = wallet.seal,
+                    trades = db.tradeDao().ledger(profileId).map { it.toDomain() },
+                )
+            }
         }
     }
 }

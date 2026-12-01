@@ -150,7 +150,7 @@ class StartupAndSettingsTest {
         composeRule.onNodeWithTag(TRADE_ROW_TAG).performClick()
 
         waitForText(text(R.string.trade_details))
-        composeRule.onNodeWithText(text(R.string.trade_detail_integrity_pending)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Sealed, MAC", substring = true).performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithContentDescription(text(R.string.nav_back)).performClick()
         waitForTag(TRADE_ROW_TAG)
         composeRule.onNodeWithText(text(R.string.trade_details)).assertDoesNotExist()

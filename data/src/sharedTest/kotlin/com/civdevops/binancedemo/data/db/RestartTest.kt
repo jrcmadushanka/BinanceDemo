@@ -11,6 +11,8 @@ import com.civdevops.binancedemo.domain.money.decimal
 import com.civdevops.binancedemo.domain.profile.Profile
 import com.civdevops.binancedemo.domain.profile.ProfileType
 import com.civdevops.binancedemo.domain.testing.FakeClock
+import com.civdevops.binancedemo.domain.testing.testMonitor
+import com.civdevops.binancedemo.domain.testing.testSealer
 import com.civdevops.binancedemo.domain.time.ServerClock
 import com.civdevops.binancedemo.domain.trading.OrderRequest
 import com.civdevops.binancedemo.domain.trading.OrderResult
@@ -32,6 +34,7 @@ class RestartTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val clock = FakeClock()
+    private val sealer = testSealer()
     private val factory = PlainDatabaseFactory(context, name = "restart-test.db")
 
     @After
@@ -42,7 +45,7 @@ class RestartTest {
     @Test
     fun walletLedgerSnapshotAndCandles_surviveAReopen() = runTest {
         val first = factory.create()
-        RoomProfileRepository(first, clock).createIfAbsent(
+        RoomProfileRepository(first, clock, sealer).createIfAbsent(
             Profile("a", ProfileType.DEMO, "Demo", Usd.parse("10000.00"), createdAt = 1L),
         )
         val placeOrder = PlaceMarketOrderUseCase(
@@ -51,6 +54,8 @@ class RestartTest {
             rules = { TradingRules() },
             serverClock = ServerClock(clock, clock),
             elapsedClock = clock,
+            sealer = sealer,
+            integrity = testMonitor(sealer),
         )
         val quote = Quote(Price.parse("65210.45"), 42L, 1_764_500_000_000L, clock.elapsedMillis())
         val result = placeOrder(PlaceOrderCommand("a", "o-1", OrderRequest.Buy(Usd.parse("1000")), quote))
@@ -66,14 +71,14 @@ class RestartTest {
             closed = true,
         )
         RoomCandleCache(first).save(CandleInterval.ONE_MINUTE, listOf(candle))
-        val walletBefore = RoomPortfolioRepository(first, clock).observeWallet("a").first()
-        val tradesBefore = RoomPortfolioRepository(first, clock).observeTrades("a").first()
+        val walletBefore = RoomPortfolioRepository(first, clock, sealer).observeWallet("a").first()
+        val tradesBefore = RoomPortfolioRepository(first, clock, sealer).observeTrades("a").first()
         val snapshotBefore = RoomValuationRepository(first).observe("a").first()
         first.close()
 
         val reopened = factory.create()
         try {
-            val portfolio = RoomPortfolioRepository(reopened, clock)
+            val portfolio = RoomPortfolioRepository(reopened, clock, sealer)
             assertEquals(walletBefore, portfolio.observeWallet("a").first())
             assertEquals(tradesBefore, portfolio.observeTrades("a").first())
             assertEquals(snapshotBefore, RoomValuationRepository(reopened).observe("a").first())

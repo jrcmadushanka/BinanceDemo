@@ -7,6 +7,7 @@ import com.civdevops.binancedemo.domain.portfolio.ValuationSnapshot
 import com.civdevops.binancedemo.domain.testing.FakeClock
 import com.civdevops.binancedemo.domain.testing.InMemoryTradeStore
 import com.civdevops.binancedemo.domain.testing.InMemoryValuationRepository
+import com.civdevops.binancedemo.domain.testing.testMonitor
 import com.civdevops.binancedemo.domain.time.ServerClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +34,11 @@ class PlaceMarketOrderUseCaseTest {
         rules = { rules },
         serverClock = serverClock,
         elapsedClock = clock,
+        sealer = this.store.sealer,
+        integrity = integrity,
     )
+
+    private val integrity = testMonitor(store.sealer)
 
     private val placeOrder = useCase()
 
@@ -91,7 +96,9 @@ class PlaceMarketOrderUseCaseTest {
             executedAt = 1_764_500_123_050L,
             clockSynced = true,
         )
-        assertEquals(listOf(expectedTrade), store.trades)
+        val mac = store.sealer.tradeMac(expectedTrade, prevMac = null)
+        assertEquals(listOf(expectedTrade.copy(prevMac = null, mac = mac)), store.trades)
+        assertEquals(store.sealer.walletSeal(expectedWallet, mac), store.seal(PROFILE))
     }
 
     @Test
@@ -226,7 +233,7 @@ class PlaceMarketOrderUseCaseTest {
             override suspend fun <R> transaction(block: suspend TradeTransaction.() -> R): R = store.transaction {
                 val inner = this
                 object : TradeTransaction by inner {
-                    override suspend fun updateWallet(wallet: Wallet, expectedVersion: Long) = false
+                    override suspend fun updateWallet(wallet: Wallet, expectedVersion: Long, seal: String?) = false
                 }.block()
             }
         }

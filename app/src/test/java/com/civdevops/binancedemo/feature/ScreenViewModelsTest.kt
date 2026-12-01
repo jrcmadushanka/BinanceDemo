@@ -2,6 +2,7 @@ package com.civdevops.binancedemo.feature
 
 import com.civdevops.binancedemo.core.testing.MainDispatcherRule
 import com.civdevops.binancedemo.domain.config.AppConfig
+import com.civdevops.binancedemo.domain.integrity.IntegrityStatus
 import com.civdevops.binancedemo.domain.market.ConnectionStatus
 import com.civdevops.binancedemo.domain.market.StreamState
 import com.civdevops.binancedemo.domain.market.SuspendReason
@@ -15,7 +16,9 @@ import com.civdevops.binancedemo.domain.session.ThemeMode
 import com.civdevops.binancedemo.domain.startup.ProbeResult
 import com.civdevops.binancedemo.domain.startup.RecoveryReason
 import com.civdevops.binancedemo.domain.startup.StorageStatus
+import com.civdevops.binancedemo.domain.trading.OrderError
 import com.civdevops.binancedemo.domain.trading.OrderRequest
+import com.civdevops.binancedemo.domain.trading.OrderResult
 import com.civdevops.binancedemo.domain.trading.PlaceOrderCommand
 import com.civdevops.binancedemo.domain.trading.Side
 import com.civdevops.binancedemo.feature.history.HistoryFilter
@@ -34,6 +37,7 @@ import java.time.ZoneOffset
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -344,7 +348,7 @@ class ScreenViewModelsTest {
 
     @Test
     fun shell_mapsEveryStatus() = runTest {
-        val state = collecting(ShellViewModel(g.status).status)
+        val state = collecting(ShellViewModel(g.status, g.session, g.integrity).status)
         g.feed.pushPrice("1.00")
         settle()
         assertEquals(ConnectionStatus.Live, state.value)
@@ -363,6 +367,47 @@ class ScreenViewModelsTest {
         assertEquals(ConnectionStatus.Unavailable, state.value)
     }
 
+    @Test
+    fun shell_showsTheIntegrityLock_andAResetClearsIt() = runTest {
+        g.session.startDemo()
+        g.feed.pushPrice("50000.00")
+        buy("1000")
+        val profile = g.session.restore()!!
+        val locked = collecting(ShellViewModel(g.status, g.session, g.integrity).integrityLocked)
+        settle()
+        assertFalse(locked.value)
+
+        // A raw edit of the wallet row: the sign-in check finds it, and the order path refuses.
+        val wallet = g.portfolio.store.wallets.getValue(profile.id)
+        g.portfolio.store.tamperWallet(wallet.copy(usd = Usd.parse("99999.00")))
+        g.integrity.verify(profile.id)
+        settle()
+        assertTrue(locked.value)
+        val refused =
+            g.placeOrder(PlaceOrderCommand(profile.id, "x", OrderRequest.Buy(Usd.parse("10")), g.feed.quote.value))
+        assertEquals(OrderResult.Rejected(OrderError.IntegrityLocked), refused)
+
+        val vm = PortfolioViewModel(g.session, g.portfolio, g.feed, g.config, g.status, g.integrity)
+        collecting(vm.state)
+        vm.openReset()
+        vm.onResetTyped("RESET")
+        settle()
+        vm.confirmReset()
+        settle()
+
+        assertFalse(locked.value)
+    }
+
+    @Test
+    fun sessionWork_checksTheLedgerAtSignIn() = runTest {
+        g.sessionWork(backgroundScope).start()
+        g.session.startDemo()
+        val profile = g.session.restore()!!
+        settle()
+
+        assertEquals(IntegrityStatus.Ok, g.integrity.status(profile.id).first())
+    }
+
     // Portfolio
 
     @Test
@@ -370,7 +415,7 @@ class ScreenViewModelsTest {
         g.session.startDemo()
         g.feed.pushPrice("50000.00")
         buy("1000")
-        val vm = PortfolioViewModel(g.session, g.portfolio, g.feed, g.config, g.status)
+        val vm = PortfolioViewModel(g.session, g.portfolio, g.feed, g.config, g.status, g.integrity)
         val state = collecting(vm.state)
 
         assertEquals(Usd.parse("9000.00"), state.value.wallet?.usd)
@@ -401,7 +446,7 @@ class ScreenViewModelsTest {
     fun portfolio_resetCanBeCancelled_andHiddenByConfig() = runTest {
         g.session.startDemo()
         g.config.update(AppConfig(enablePortfolioReset = false))
-        val vm = PortfolioViewModel(g.session, g.portfolio, g.feed, g.config, g.status)
+        val vm = PortfolioViewModel(g.session, g.portfolio, g.feed, g.config, g.status, g.integrity)
         val state = collecting(vm.state)
         assertFalse(state.value.resetEnabled)
 

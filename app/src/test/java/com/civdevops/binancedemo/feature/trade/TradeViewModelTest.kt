@@ -6,6 +6,7 @@ import com.civdevops.binancedemo.core.testing.MainDispatcherRule
 import com.civdevops.binancedemo.core.testing.fakes.FakeMarketFeed
 import com.civdevops.binancedemo.core.testing.fakes.InMemoryPortfolio
 import com.civdevops.binancedemo.domain.config.StaticConfigRepository
+import com.civdevops.binancedemo.domain.integrity.IntegrityMonitor
 import com.civdevops.binancedemo.domain.money.Btc
 import com.civdevops.binancedemo.domain.money.Price
 import com.civdevops.binancedemo.domain.money.Usd
@@ -56,7 +57,15 @@ class TradeViewModelTest {
         )
     private val rules = MarketHaltTradingRules({ feed.halted.value })
     private val placeOrder =
-        PlaceMarketOrderUseCase(portfolio.store, InMemoryValuationRepository(), rules, ServerClock(clock, clock), clock)
+        PlaceMarketOrderUseCase(
+            portfolio.store,
+            InMemoryValuationRepository(),
+            rules,
+            ServerClock(clock, clock),
+            clock,
+            portfolio.store.sealer,
+            IntegrityMonitor(portfolio, portfolio.store.sealer),
+        )
 
     private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) = TradeViewModel(
         saved,

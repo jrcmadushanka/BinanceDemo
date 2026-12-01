@@ -6,6 +6,9 @@ import com.civdevops.binancedemo.domain.auth.AccountAuth
 import com.civdevops.binancedemo.domain.auth.AuthRepository
 import com.civdevops.binancedemo.domain.config.ConfigRepository
 import com.civdevops.binancedemo.domain.config.ConfigStartup
+import com.civdevops.binancedemo.domain.integrity.IntegrityMonitor
+import com.civdevops.binancedemo.domain.integrity.IntegritySealer
+import com.civdevops.binancedemo.domain.integrity.LedgerReader
 import com.civdevops.binancedemo.domain.market.MarketRepository
 import com.civdevops.binancedemo.domain.network.ConnectivityMonitor
 import com.civdevops.binancedemo.domain.portfolio.ValuationRepository
@@ -39,7 +42,7 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object TradingModule {
 
-    /** The trading flag (config) and the market halt (spec §3 #7). Integrity joins in Phase 6. */
+    /** The trading flag (config) and the market halt (spec §3 #7). Integrity is added per profile by the use case. */
     @Provides
     @Singleton
     fun provideTradingRules(market: MarketRepository, config: ConfigRepository): TradingRulesProvider =
@@ -48,16 +51,26 @@ object TradingModule {
             base = { TradingRules(tradingEnabled = config.config.value.enableTrading) },
         )
 
+    /** One per process: it holds each profile's lock state (spec §9.4). */
+    @Provides
+    @Singleton
+    fun provideIntegrityMonitor(reader: LedgerReader, sealer: IntegritySealer): IntegrityMonitor =
+        IntegrityMonitor(reader, sealer)
+
     /** A singleton, so every caller shares the order mutex (spec §4.3). */
     @Provides
     @Singleton
+    @Suppress("LongParameterList")
     fun providePlaceMarketOrder(
         store: TradeStore,
         valuations: ValuationRepository,
         rules: TradingRulesProvider,
         serverClock: ServerClock,
         elapsedClock: ElapsedClock,
-    ): PlaceMarketOrder = PlaceMarketOrderUseCase(store, valuations, rules, serverClock, elapsedClock)
+        sealer: IntegritySealer,
+        integrity: IntegrityMonitor,
+    ): PlaceMarketOrder =
+        PlaceMarketOrderUseCase(store, valuations, rules, serverClock, elapsedClock, sealer, integrity)
 
     @Provides
     @Singleton

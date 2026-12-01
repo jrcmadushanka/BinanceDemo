@@ -1,10 +1,12 @@
 package com.civdevops.binancedemo.ui.common
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -98,6 +100,35 @@ fun MarketBanner(status: ConnectionStatus, modifier: Modifier = Modifier) {
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(horizontal = 16.dp, vertical = 10.dp),
     )
+}
+
+const val INTEGRITY_BANNER_TAG = "integrity_banner"
+
+/**
+ * Shown while the ledger failed its integrity check (spec §9.4): trading is off, history stays
+ * readable, and a reset (with its typed confirmation on the Portfolio tab) is the only way forward.
+ */
+@Composable
+fun IntegrityBanner(onReset: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag(INTEGRITY_BANNER_TAG)
+            .background(MaterialTheme.colorScheme.errorContainer)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.integrity_banner_title),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+        )
+        Text(
+            text = stringResource(R.string.integrity_banner_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+        )
+        TextButton(onClick = onReset) { Text(stringResource(R.string.integrity_banner_action)) }
+    }
 }
 
 /** A typed order error as a user-facing message (spec §6.6). */

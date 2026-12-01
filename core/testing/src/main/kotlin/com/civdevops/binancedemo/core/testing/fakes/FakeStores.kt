@@ -1,5 +1,7 @@
 package com.civdevops.binancedemo.core.testing.fakes
 
+import com.civdevops.binancedemo.domain.integrity.LedgerReader
+import com.civdevops.binancedemo.domain.integrity.LedgerSnapshot
 import com.civdevops.binancedemo.domain.money.Btc
 import com.civdevops.binancedemo.domain.profile.Profile
 import com.civdevops.binancedemo.domain.session.ThemeMode
@@ -13,11 +15,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 
-/** A portfolio view over [InMemoryTradeStore]; new profiles get their seeded wallet, like Room. */
+/**
+ * A portfolio view over [InMemoryTradeStore]; new profiles get their sealed seed wallet, like Room. It is
+ * also the [LedgerReader] for the integrity check.
+ */
 class InMemoryPortfolio(
     val store: InMemoryTradeStore = InMemoryTradeStore(),
     val profiles: InMemoryProfileRepository = InMemoryProfileRepository(),
-) : PortfolioRepository {
+) : PortfolioRepository,
+    LedgerReader {
     init {
         profiles.onCreate = { profile: Profile -> store.putWallet(Wallet(profile.id, profile.initialUsd, Btc.ZERO, 0)) }
     }
@@ -29,6 +35,11 @@ class InMemoryPortfolio(
     override suspend fun resetPortfolio(profileId: String): Boolean {
         val profile = profiles.observeProfile(profileId).first() ?: return false
         return store.reset(profileId, profile.initialUsd)
+    }
+
+    override suspend fun load(profileId: String): LedgerSnapshot? {
+        val profile = profiles.observeProfile(profileId).first() ?: return null
+        return store.ledger(profileId, profile.initialUsd)
     }
 }
 
@@ -44,5 +55,11 @@ class InMemoryUiSettings(initial: ThemeMode = ThemeMode.DARK, promptShown: Boole
 
     override suspend fun setNotificationPromptShown() {
         notificationPromptShown.value = true
+    }
+
+    override val riskBannerDismissedVersion = MutableStateFlow<Long?>(null)
+
+    override suspend fun dismissRiskBanner(appVersion: Long) {
+        riskBannerDismissedVersion.value = appVersion
     }
 }
