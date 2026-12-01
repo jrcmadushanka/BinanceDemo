@@ -72,6 +72,35 @@ class BinanceRequest private constructor(
     }
 }
 
+/**
+ * The network allowlist (spec §9.2): HTTPS to the Binance hosts, on the allowlisted REST paths and
+ * the stream path only. WebSocket URLs are checked in their HTTP form (`wss` → `https`), which is how
+ * the handshake is sent. A second line of defence behind [BinanceRequest]'s private constructor.
+ */
+class BinanceAllowlist(hosts: List<BinanceHost> = BinanceHosts.DEFAULT) {
+    private val origins: Set<String> = hosts.flatMap { listOf(it.rest, it.ws) }.map(::httpOrigin).toSet()
+    private val paths: Set<String> = BinanceEndpoint.entries.map { it.path }.toSet() + STREAM_PATH
+
+    /** [scheme] as OkHttp reports it (`https` for a `wss` handshake); [port] is the effective port. */
+    fun allows(scheme: String, host: String, port: Int, path: String): Boolean =
+        "$scheme://$host:$port" in origins && path in paths
+
+    private fun httpOrigin(url: String): String {
+        val secure = url.startsWith("https://") || url.startsWith("wss://")
+        val rest = url.substringAfter("://")
+        val host = rest.substringBefore(':').substringBefore('/')
+        val explicitPort = rest.substringAfter(':', "").substringBefore('/').toIntOrNull()
+        val port = explicitPort ?: if (secure) HTTPS_PORT else HTTP_PORT
+        return "${if (secure) "https" else "http"}://$host:$port"
+    }
+
+    private companion object {
+        const val STREAM_PATH = "/stream"
+        const val HTTPS_PORT = 443
+        const val HTTP_PORT = 80
+    }
+}
+
 /** A REST host and the WebSocket host that belongs with it. */
 data class BinanceHost(val rest: String, val ws: String)
 

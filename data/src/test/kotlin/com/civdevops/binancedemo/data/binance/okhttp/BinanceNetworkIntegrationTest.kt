@@ -1,5 +1,6 @@
 package com.civdevops.binancedemo.data.binance.okhttp
 
+import com.civdevops.binancedemo.data.binance.BinanceAllowlist
 import com.civdevops.binancedemo.data.binance.BinanceError
 import com.civdevops.binancedemo.data.binance.BinanceGateway
 import com.civdevops.binancedemo.data.binance.BinanceHost
@@ -402,8 +403,20 @@ class BinanceNetworkIntegrationTest {
     }
 
     @Test
-    fun theProductionClient_refusesCleartext() = runTest {
+    fun anOffAllowlistHost_isASecurityError_andNothingIsSent() = runTest {
         val stack = stack(client = newClient(BinanceOkHttp.create().newBuilder()))
+
+        val result = drive(backgroundScope.async { stack.gateway.execute(BinanceRequest.time()) })
+
+        assertEquals(BinanceResult.Failure(BinanceError.SecurityError), result)
+        assertEquals(0, server.requests.size)
+    }
+
+    @Test
+    fun theProductionClient_refusesCleartext() = runTest {
+        // The test server is allowlisted, so it is the TLS-only connection spec that refuses it.
+        val client = BinanceOkHttp.create(allowlist = BinanceAllowlist(listOf(server.host)))
+        val stack = stack(client = newClient(client.newBuilder()))
 
         val result = drive(backgroundScope.async { stack.gateway.execute(BinanceRequest.time()) })
 

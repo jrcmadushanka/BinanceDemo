@@ -1,6 +1,7 @@
 package com.civdevops.binancedemo.data.di
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import androidx.lifecycle.ProcessLifecycleOwner
 import com.civdevops.binancedemo.data.binance.BinanceGateway
 import com.civdevops.binancedemo.data.binance.BinanceHosts
@@ -8,6 +9,7 @@ import com.civdevops.binancedemo.data.binance.BinanceRestApi
 import com.civdevops.binancedemo.data.binance.BinanceStartupProbe
 import com.civdevops.binancedemo.data.binance.MarketStartup
 import com.civdevops.binancedemo.data.binance.MarketStreamManager
+import com.civdevops.binancedemo.data.binance.okhttp.BinanceOkHttp
 import com.civdevops.binancedemo.data.binance.okhttp.OkHttpBinanceTransports
 import com.civdevops.binancedemo.data.binance.transport.HttpTransport
 import com.civdevops.binancedemo.data.binance.transport.WebSocketTransport
@@ -40,7 +42,10 @@ import kotlinx.coroutines.CoroutineScope
 object BinanceTransportModule {
     @Provides
     @Singleton
-    fun provideTransports(): OkHttpBinanceTransports = OkHttpBinanceTransports()
+    fun provideTransports(@ApplicationContext context: Context): OkHttpBinanceTransports {
+        val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        return OkHttpBinanceTransports(BinanceOkHttp.create(debug = debuggable))
+    }
 
     @Provides
     fun provideHttpTransport(transports: OkHttpBinanceTransports): HttpTransport = transports.http

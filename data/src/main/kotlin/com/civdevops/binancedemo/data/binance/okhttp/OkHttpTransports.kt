@@ -1,5 +1,6 @@
 package com.civdevops.binancedemo.data.binance.okhttp
 
+import com.civdevops.binancedemo.data.binance.BinanceAllowlist
 import com.civdevops.binancedemo.data.binance.transport.HttpResponse
 import com.civdevops.binancedemo.data.binance.transport.HttpTransport
 import com.civdevops.binancedemo.data.binance.transport.SocketHandle
@@ -21,11 +22,13 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.ConnectionSpec
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import okhttp3.logging.HttpLoggingInterceptor
 
 /** The only package that sees OkHttp (spec §4.4 rule 5). */
 object BinanceOkHttp {
@@ -36,15 +39,32 @@ object BinanceOkHttp {
         .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .writeTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
 
-    /** The production client: modern TLS only, so cleartext is refused before any byte is sent (spec §9.2). */
-    fun create(): OkHttpClient = baseBuilder().connectionSpecs(listOf(ConnectionSpec.MODERN_TLS)).build()
+    /**
+     * The production client (spec §9.2): modern TLS only, so cleartext is refused before any byte is
+     * sent; no redirects (Binance never redirects these calls, and a redirect must not move us to
+     * another host); every request checked against [allowlist]; BASIC logging in debug builds only.
+     */
+    fun create(debug: Boolean = false, allowlist: BinanceAllowlist = BinanceAllowlist()): OkHttpClient =
+        hardened(baseBuilder().connectionSpecs(listOf(ConnectionSpec.MODERN_TLS)), allowlist, debug).build()
+
+    /** The redirect, allowlist and logging rules of [create], applied to [builder]. */
+    fun hardened(builder: OkHttpClient.Builder, allowlist: BinanceAllowlist, debug: Boolean): OkHttpClient.Builder =
+        builder
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .addInterceptor(AllowlistInterceptor(allowlist))
+            .apply {
+                if (debug) addInterceptor(HttpLoggingInterceptor().setLevel(HttpLoggingInterceptor.Level.BASIC))
+            }
 
     /**
      * Maps an OkHttp failure to a [TransportFailure]. Only connect-level failures are
      * [TransportFailure.Unreachable], the one kind that may switch hosts.
      */
     fun classify(e: IOException): TransportFailure = when (e) {
-        is SSLException, is UnknownServiceException -> TransportFailure.Tls(e.message.orEmpty(), e)
+        // A blocked request is treated like a TLS failure: a security error, never retried elsewhere.
+        is SSLException, is UnknownServiceException, is BlockedRequestException ->
+            TransportFailure.Tls(e.message.orEmpty(), e)
 
         is UnknownHostException, is ConnectException, is NoRouteToHostException ->
             TransportFailure.Unreachable(e.message.orEmpty(), e)
@@ -130,10 +150,24 @@ class OkHttpWebSocketTransport(private val client: OkHttpClient) : WebSocketTran
     }
 }
 
+/** A request [AllowlistInterceptor] refused to send. */
+class BlockedRequestException(message: String) : IOException(message)
+
+/** Rejects any request outside the allowlist before it reaches the network (spec §9.2). */
+class AllowlistInterceptor(private val allowlist: BinanceAllowlist) : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val url = chain.request().url
+        if (!allowlist.allows(url.scheme, url.host, url.port, url.encodedPath)) {
+            throw BlockedRequestException("Blocked by the network allowlist: ${url.host}${url.encodedPath}")
+        }
+        return chain.proceed(chain.request())
+    }
+}
+
 private fun okhttp3.Headers.toMap(): Map<String, String> = names().associateWith { get(it).orEmpty() }
 
 /** Both transports on one shared client, so DI modules never see an OkHttp type. */
-class OkHttpBinanceTransports(client: OkHttpClient = BinanceOkHttp.create()) {
+class OkHttpBinanceTransports(client: OkHttpClient) {
     val http: HttpTransport = OkHttpHttpTransport(client)
     val sockets: WebSocketTransport = OkHttpWebSocketTransport(client)
 }
