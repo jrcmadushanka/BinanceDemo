@@ -14,7 +14,9 @@ More in [`screenshots/`](screenshots/).
 
 ## Download
 
-The signed release APK is at **[`dist/BinanceDemo-v1.0.0.apk`](dist/)**. Install it on any Android 8.0+ device (API 26+) and tap **Try the demo**: no account and no Firebase setup are needed to use every trading feature.
+The signed release APK is at **[`dist/BinanceDemo-v1.0.0.apk`](dist/BinanceDemo-v1.0.0.apk)** (11 MB, SHA-256 `0afa3de60cb417b4f22d2928331eb5feaf1c586271cce4bdbd73005ec564a7e5`). Install it on any Android 8.0+ device (API 26+) and tap **Try the demo**: no account is needed to use every trading feature.
+
+This v1.0.0 APK is built **without Firebase**, so email and Google sign-in are hidden, flags use their built-in defaults, and push notifications and Crashlytics are off. Everything else, including live market data, trading, history, the portfolio chart, encryption and integrity sealing, works fully. See [With your own Firebase project](#with-your-own-firebase-project) to enable the rest.
 
 ## What it does
 
