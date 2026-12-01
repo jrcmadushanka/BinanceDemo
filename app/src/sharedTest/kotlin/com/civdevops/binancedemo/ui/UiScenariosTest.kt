@@ -345,9 +345,9 @@ class UiScenariosTest {
         waitForTag(RESET_BUTTON_TAG)
         click(RESET_BUTTON_TAG)
         waitForTag(RESET_FIELD_TAG)
-        tag(RESET_CONFIRM_TAG).assertIsNotEnabled()
-        tag(RESET_FIELD_TAG).performTextInput("RESET")
-        tag(RESET_CONFIRM_TAG).performClick()
+        tag(RESET_CONFIRM_TAG).performScrollTo().assertIsNotEnabled()
+        tag(RESET_FIELD_TAG).performScrollTo().performTextInput("RESET")
+        click(RESET_CONFIRM_TAG)
 
         waitForTagText(PORTFOLIO_USD_TAG, "$10,000.00")
         tag(PORTFOLIO_BTC_TAG).assertTextEquals("0.00000000 BTC")

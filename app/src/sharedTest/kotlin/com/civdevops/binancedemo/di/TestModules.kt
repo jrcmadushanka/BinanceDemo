@@ -12,6 +12,7 @@ import com.civdevops.binancedemo.core.testing.fakes.FakeStartupProbe
 import com.civdevops.binancedemo.core.testing.fakes.InMemoryUiSettings
 import com.civdevops.binancedemo.data.di.ApplicationScope
 import com.civdevops.binancedemo.data.di.DeviceStateModule
+import com.civdevops.binancedemo.data.di.HistoryCandlesModule
 import com.civdevops.binancedemo.data.di.MarketRepositoryModule
 import com.civdevops.binancedemo.data.di.MarketStateStore
 import com.civdevops.binancedemo.data.di.MarketStateStoreModule
@@ -26,6 +27,7 @@ import com.civdevops.binancedemo.domain.diagnostics.CrashReporter
 import com.civdevops.binancedemo.domain.market.MarketRepository
 import com.civdevops.binancedemo.domain.network.AppForeground
 import com.civdevops.binancedemo.domain.network.ConnectivityMonitor
+import com.civdevops.binancedemo.domain.portfolio.HistoryCandleSource
 import com.civdevops.binancedemo.domain.security.DeviceRisk
 import com.civdevops.binancedemo.domain.security.DeviceRiskDetector
 import com.civdevops.binancedemo.domain.session.SessionStore
@@ -164,13 +166,33 @@ object TestMarketStateStoreModule {
         }
 }
 
-/** UI tests run with no device risk signal, so the Home banner never covers other scenarios. */
+/** Device risk the test sets; by default none, so the Home banner never covers other scenarios. */
+class FakeDeviceRisk(var risk: DeviceRisk = DeviceRisk.NONE) : DeviceRiskDetector {
+    override suspend fun detect(): DeviceRisk = risk
+}
+
 @Module
 @TestInstallIn(components = [SingletonComponent::class], replaces = [SecurityModule::class])
 object TestSecurityModule {
     @Provides
-    fun provideDeviceRiskDetector(): DeviceRiskDetector = DeviceRiskDetector { DeviceRisk.NONE }
+    @Singleton
+    fun provideFakeDeviceRisk(): FakeDeviceRisk = FakeDeviceRisk()
+
+    @Provides
+    fun provideDeviceRiskDetector(fake: FakeDeviceRisk): DeviceRiskDetector = fake
 
     @Provides
     fun provideAppVersion(): AppVersion = AppVersion(1)
+}
+
+/** Portfolio history klines the test scripts; never reaches Binance (spec §6.13 UI tests). */
+@Module
+@TestInstallIn(components = [SingletonComponent::class], replaces = [HistoryCandlesModule::class])
+object TestHistoryCandlesModule {
+    @Provides
+    @Singleton
+    fun provideFakeHistory(): FakeHistoryCandles = FakeHistoryCandles()
+
+    @Provides
+    fun bindHistory(fake: FakeHistoryCandles): HistoryCandleSource = fake
 }

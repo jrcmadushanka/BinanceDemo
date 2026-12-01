@@ -123,7 +123,16 @@ object MarketModule {
         stream: MarketStreamManager,
     ): MarketStartup = MarketStartup(scope, gateway, rest, stream)
 
-    /** Portfolio history klines (spec §6.13): via the gateway; cache only while rate limited or blocked. */
+    @Provides
+    fun provideTimeChangeObserver(@ApplicationContext context: Context): TimeChangeObserver =
+        TimeChangeObserver(context)
+}
+
+/** Portfolio history klines (spec §6.13). UI tests replace it with a scripted source. */
+@Module
+@InstallIn(SingletonComponent::class)
+object HistoryCandlesModule {
+    /** Via the gateway; cache only while rate limited or blocked. */
     @Provides
     @Singleton
     fun provideHistoryCandles(gateway: BinanceGateway, rest: BinanceRestApi, cache: CandleCache): HistoryCandleSource =
@@ -132,10 +141,6 @@ object MarketModule {
             cache = cache,
             paused = { gateway.rateLimit.value != RateLimitState.Open || gateway.restriction.value != null },
         )
-
-    @Provides
-    fun provideTimeChangeObserver(@ApplicationContext context: Context): TimeChangeObserver =
-        TimeChangeObserver(context)
 }
 
 /** The splash probe. UI tests replace it to script each result (spec §11.3 U1). */

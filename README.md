@@ -75,13 +75,13 @@ R8 full mode, resource shrinking, `debuggable=false` and stripped debug logs. Si
 |---|---|---|
 | Domain (pure JVM, incl. a 10,000-run property test of the trading engine and Konsist architecture rules) | 310 | ✅ all pass |
 | Data (Robolectric: Room, DataStore, gateway, stream state machine, sealing, encryption) | 199 | ✅ all pass |
-| App ViewModels and UI scenarios on Robolectric | 104 | ✅ all pass |
+| App ViewModels and Compose UI scenarios on Robolectric | 109 | ✅ all pass |
 | Design system (formatter, chart geometry) | 18 | ✅ all pass |
-| Instrumented, last full device run (app 32, data 26) | 58 | ✅ passed on an API 37 emulator, before integrity sealing, the device-risk warning and the portfolio chart were added |
+| Instrumented on an API 37 emulator: app UI scenarios 37, data (real SQLite, SQLCipher, Keystore, tamper tests) 32 | 69 | ✅ all pass |
 
-Unit coverage (Kover, enforced in CI): **95.0% lines, 85.2% branches** (gates: 90% / 85%; `:domain` alone ≥ 95% lines).
+Unit coverage (Kover, enforced in CI): **95.3% lines, 85.5% branches** (gates: 90% / 85%; `:domain` alone ≥ 95% lines).
 
-**UI test status:** Compose UI scenario tests cover splash, login, trading, history, deep links, recovery and offline states. They run on Robolectric in the unit suite and on a device. The newest screens (the integrity banner, the device-risk banner and the portfolio chart) have ViewModel tests but no Compose UI tests, and the instrumented suite was not re-run after those features. They were checked by hand on an emulator instead.
+**UI tests:** Compose UI scenario tests cover splash, login, trading, history, portfolio reset, deep links, recovery, offline and rate-limit states, the portfolio chart (range switch, empty state with Retry, TalkBack summary), the device-risk banner and the integrity lock. The same tests run on Robolectric in the unit suite and on a device. Manual QA ran on an emulator; no physical device was used.
 
 ## Architecture
 

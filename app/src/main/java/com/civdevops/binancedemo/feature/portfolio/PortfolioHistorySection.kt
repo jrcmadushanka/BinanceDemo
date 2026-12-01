@@ -33,7 +33,11 @@ import com.civdevops.binancedemo.ui.common.LocalMoneyFormatter
 import com.civdevops.binancedemo.ui.common.TimeText
 
 const val HISTORY_CHANGE_TAG = "history_change"
-const val HISTORY_EMPTY_TAG = "history_empty"
+const val HISTORY_CHART_EMPTY_TAG = "history_chart_empty"
+const val HISTORY_RETRY_TAG = "history_retry"
+
+/** One chip per range, e.g. `history_range_WEEK`. */
+fun historyRangeTag(range: HistoryRange) = "history_range_${range.name}"
 
 /** The portfolio value chart above the wallets (spec §6.13). Hidden when the flag is off. */
 @Composable
@@ -48,12 +52,14 @@ fun PortfolioHistorySection(viewModel: PortfolioHistoryViewModel = hiltViewModel
                 state.loading && state.points.isEmpty() -> Text(stringResource(R.string.loading))
 
                 state.empty -> Row(
-                    Modifier.fillMaxWidth().testTag(HISTORY_EMPTY_TAG),
+                    Modifier.fillMaxWidth().testTag(HISTORY_CHART_EMPTY_TAG),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(stringResource(R.string.history_empty), Modifier.weight(1f))
-                    TextButton(onClick = viewModel::retry) { Text(stringResource(R.string.action_retry)) }
+                    TextButton(onClick = viewModel::retry, modifier = Modifier.testTag(HISTORY_RETRY_TAG)) {
+                        Text(stringResource(R.string.action_retry))
+                    }
                 }
 
                 else -> HistoryChart(state, viewModel::scrub)
@@ -137,6 +143,7 @@ private fun RangeChips(selected: HistoryRange, onSelect: (HistoryRange) -> Unit)
             FilterChip(
                 selected = range == selected,
                 onClick = { onSelect(range) },
+                modifier = Modifier.testTag(historyRangeTag(range)),
                 label = { Text(stringResource(shortName(range))) },
             )
         }
