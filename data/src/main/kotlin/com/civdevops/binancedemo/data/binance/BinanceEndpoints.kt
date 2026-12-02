@@ -37,6 +37,9 @@ class BinanceRequest private constructor(
         endpoint.path + params.joinToString("&", prefix = "?") { (key, value) -> "$key=$value" }
     }
 
+    /** The value of query parameter [name], or null when the request has none. */
+    fun param(name: String): String? = params.firstOrNull { it.first == name }?.second
+
     override fun equals(other: Any?): Boolean = other is BinanceRequest && other.target == target && other.kind == kind
 
     override fun hashCode(): Int = 31 * target.hashCode() + kind.hashCode()

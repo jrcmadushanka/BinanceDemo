@@ -1,5 +1,6 @@
 package com.civdevops.binancedemo.di
 
+import com.civdevops.binancedemo.data.binance.BinanceRequest
 import com.civdevops.binancedemo.data.binance.transport.HttpResponse
 import com.civdevops.binancedemo.data.binance.transport.HttpTransport
 import com.civdevops.binancedemo.data.binance.transport.SocketHandle
@@ -20,8 +21,8 @@ class OfflineTransports :
     WebSocketTransport {
     val urls = CopyOnWriteArrayList<String>()
 
-    override suspend fun get(url: String): HttpResponse {
-        urls += url
+    override suspend fun execute(baseUrl: String, request: BinanceRequest): HttpResponse {
+        urls += baseUrl + request.target
         throw TransportFailure.Unreachable("instrumented tests never reach Binance")
     }
 

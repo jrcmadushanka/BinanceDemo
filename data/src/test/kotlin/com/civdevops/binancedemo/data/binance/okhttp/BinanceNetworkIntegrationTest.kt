@@ -105,7 +105,7 @@ class BinanceNetworkIntegrationTest {
             override suspend fun save(snapshot: ClockSnapshot) = Unit
         }
         val gateway = BinanceGateway(
-            backgroundScope, OkHttpHttpTransport(client), hosts, FakeConnectivity(), InMemoryCooldownStore(),
+            backgroundScope, RetrofitHttpTransport(client), hosts, FakeConnectivity(), InMemoryCooldownStore(),
             { 1 }, clock, clock, serverClock, Random(1),
         )
         val rest = BinanceRestApi(gateway, serverClock, clock, clockStore, { 1 })

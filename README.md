@@ -116,7 +116,7 @@ flowchart LR
 | Module | Contents |
 |---|---|
 | `:domain` | Pure Kotlin/JVM: money types, `TradingEngine`, use cases, policies, ports. No Android, Firebase, Room, OkHttp or Compose imports (enforced by Konsist tests). Written test-first. |
-| `:data` | Binance REST/WS behind `BinanceGateway`, Room + SQLCipher, DataStore, Firebase and Keystore adapters, Hilt modules. OkHttp only in `data/binance/okhttp`. |
+| `:data` | Binance REST (Retrofit) and WebSocket (OkHttp) behind `BinanceGateway`, Room + SQLCipher, DataStore, Firebase and Keystore adapters, Hilt modules. Retrofit and OkHttp only in `data/binance/okhttp`. |
 | `:app` | Compose UI, ViewModels, navigation, notifications. |
 | `:core:designsystem` | Theme, `MoneyFormatter`, Canvas candlestick and line charts. |
 | `:core:testing` | Shared fakes and test runner. |

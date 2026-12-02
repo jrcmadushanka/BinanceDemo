@@ -256,7 +256,7 @@ class BinanceGateway(
         val host = hosts.current.value
         val sent = elapsed.elapsedMillis()
         val response = try {
-            permits.withPermit { http.get(host.rest + request.target) }
+            permits.withPermit { http.execute(host.rest, request) }
         } catch (e: TransportFailure) {
             return onTransportFailure(e, host, isProbe)
         }

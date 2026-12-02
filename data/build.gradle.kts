@@ -30,6 +30,8 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.scalars)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.core.ktx)

@@ -75,6 +75,15 @@ class ArchitectureTest {
         assertEquals(emptyList<String>(), violations)
     }
 
+    @Test
+    fun retrofit_isOnlyUsedInTheBinanceNetworkAdapterPackage() {
+        val violations = Konsist.scopeFromProject().files
+            .filter { file -> file.imports.any { it.name.startsWith("retrofit2.") } }
+            .filterNot { it.packagee?.name?.startsWith("com.civdevops.binancedemo.data.binance.okhttp") == true }
+            .map { it.path }
+        assertEquals(emptyList<String>(), violations)
+    }
+
     private fun isAllowed(file: KoFileDeclaration, import: String): Boolean =
         import.startsWith("java.math.") && file.packagee?.name == moneyPackage
 

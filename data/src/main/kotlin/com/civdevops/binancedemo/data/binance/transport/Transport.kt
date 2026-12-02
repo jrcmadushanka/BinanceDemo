@@ -1,8 +1,10 @@
 package com.civdevops.binancedemo.data.binance.transport
 
+import com.civdevops.binancedemo.data.binance.BinanceRequest
+
 /*
- * Network seams for the Binance code (spec §4.4 rule 5). The gateway, the stream manager and the
- * parsers only see these types; the OkHttp adapters in `data/binance/okhttp` implement them.
+ * Network seams for the Binance code. The gateway, the stream manager and the parsers only see these
+ * types; the Retrofit (REST) and OkHttp (WebSocket) adapters in `data/binance/okhttp` implement them.
  */
 
 /** A received HTTP response. Header lookup ignores case. */
@@ -36,8 +38,11 @@ sealed class TransportFailure(message: String, cause: Throwable? = null) : Excep
 
 /** HTTPS GET only: the gateway never sends anything else (spec §7.2). */
 interface HttpTransport {
-    /** Returns any HTTP status as a response; throws [TransportFailure] when there is none. */
-    suspend fun get(url: String): HttpResponse
+    /**
+     * Sends [request] to the REST host [baseUrl] (e.g. `https://data-api.binance.vision`). Returns any
+     * HTTP status as a response; throws [TransportFailure] when there is none.
+     */
+    suspend fun execute(baseUrl: String, request: BinanceRequest): HttpResponse
 }
 
 /** Callbacks of one socket. They may arrive on any thread. */

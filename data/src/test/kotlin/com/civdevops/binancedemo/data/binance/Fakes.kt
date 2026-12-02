@@ -93,7 +93,8 @@ class FakeHttp : HttpTransport {
 
     fun count(path: String): Int = requests.count { pathOf(it) == path }
 
-    override suspend fun get(url: String): HttpResponse {
+    override suspend fun execute(baseUrl: String, request: BinanceRequest): HttpResponse {
+        val url = baseUrl + request.target
         requests += url
         inFlight++
         maxInFlight = maxOf(maxInFlight, inFlight)
