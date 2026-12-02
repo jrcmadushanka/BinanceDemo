@@ -175,6 +175,9 @@ class BinanceNetworkIntegrationTest {
         val socket = server.nextSocket()
         socket.send(Frames.aggTrade(price = "65000.00", id = 1))
         eventually("live") { stack.manager.streamState.value == StreamState.Live }
+        // Let the session's ticker and exchangeInfo calls finish too. Otherwise a test that scripts
+        // a new ticker answer can end up sharing the session's request that's still in flight.
+        eventually("session loaded") { stack.manager.ticker.value != null && server.count(EXCHANGE_INFO) >= 1 }
         return stack to socket
     }
 
