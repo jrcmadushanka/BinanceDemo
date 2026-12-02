@@ -33,6 +33,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Make sure no Firebase config or keystore is committed
+        run: |
+          if git ls-files | grep -E '(^|/)google-services\.json$|\.jks$|\.keystore$|(^|/)keystore\.properties$'; then
+            echo "These files must stay out of git. Use the GitHub secrets instead."
+            exit 1
+          fi
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -116,7 +122,9 @@ jobs:
         if: steps.secrets.outputs.present == 'true'
       - name: Decode Firebase config
         if: steps.secrets.outputs.present == 'true'
-        run: echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/google-services.json
+        run: |
+          umask 077
+          echo "$GOOGLE_SERVICES_JSON_B64" | base64 --decode > app/google-services.json
       - name: Decode release keystore
         if: steps.secrets.outputs.present == 'true'
         env:
@@ -124,6 +132,7 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
+          umask 077
           echo "$RELEASE_KEYSTORE_B64" | base64 --decode > release.jks
           {
             echo "storeFile=release.jks"
@@ -139,3 +148,6 @@ jobs:
         with:
           name: release-apk
           path: app/build/outputs/apk/release/*.apk
+      - name: Remove decoded secrets
+        if: always()
+        run: rm -f app/google-services.json release.jks keystore.properties

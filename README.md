@@ -55,6 +55,17 @@ A build without `app/google-services.json` is fully working: demo profile, live 
 
 The Gradle convention plugin applies the Google Services and Crashlytics plugins **only if** `app/google-services.json` exists, and sets `BuildConfig.FIREBASE_ENABLED`. Hilt then binds the Firebase or the local implementation of each service.
 
+#### Keeping the Firebase config safe
+
+The values in `google-services.json` (API key, project id, app id) are compiled into every APK, so anyone can read them from a release build. Hiding the file isn't what protects the project. Restricting the key is.
+
+- **Keep it out of git.** It's gitignored, and CI fails if it, a keystore or `keystore.properties` is ever tracked. gitleaks also scans every push.
+- **Give it to CI as a secret.** Run `base64 -w0 app/google-services.json` and save the output as the repository secret `GOOGLE_SERVICES_JSON_B64` (Settings → Secrets and variables → Actions). The release job decodes it, builds, and deletes it afterwards. That job also needs `RELEASE_KEYSTORE_B64`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD`.
+- **Restrict the API key.** In Google Cloud Console → APIs & Services → Credentials, open the Android key Firebase created:
+  - Set the application restriction to Android apps, with package `com.civdevops.binancedemo` and the SHA-1 of your debug and release keys (`./gradlew signingReport`).
+  - Limit the API list to the Firebase APIs the app uses: Firebase Installations, Remote Config, Identity Toolkit, FCM Registration and Crashlytics.
+- **Trim Auth domains.** In Firebase Authentication → Settings → Authorized domains, keep only the ones you need.
+
 ### Release build
 
 ```bash
