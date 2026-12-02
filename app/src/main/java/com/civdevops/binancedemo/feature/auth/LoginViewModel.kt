@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 
 enum class EmailMode { SIGN_IN, SIGN_UP }
 
-/** A non-error message on the login screen. */
+/** Info messages on the login screen (not errors). */
 enum class LoginNotice { RESET_EMAIL_SENT, }
 
 data class LoginUiState(
@@ -33,19 +33,19 @@ data class LoginUiState(
     val mode: EmailMode = EmailMode.SIGN_IN,
     val email: String = "",
     val password: String = "",
-    /** Field errors, shown after a submit and cleared when that field is edited. */
+    /** Field errors. Shown after submit and cleared when you edit that field. */
     val emailError: AuthError? = null,
     val passwordError: AuthError? = null,
-    /** A provider error for the whole form (wrong password, network...). */
+    /** Error for the whole form from the provider (wrong password, network etc). */
     val error: AuthError? = null,
     val notice: LoginNotice? = null,
     val busy: Boolean = false,
 )
 
 /**
- * Login (spec §6.2): the demo, email/password and Google, each shown only when its flag is on and the
- * build can offer it. Validation runs before anything reaches the provider. The email survives
- * process death; the password never leaves memory.
+ * Login with demo, email/password or Google. Each one only shows when its flag is on and the build
+ * supports it. We validate before calling the provider. The email survives process death but the
+ * password only ever stays in memory.
  */
 @HiltViewModel
 class LoginViewModel @Inject constructor(
@@ -105,7 +105,7 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    /** "Try the demo" (spec §6.2): fully offline. */
+    /** "Try the demo", works fully offline. */
     fun startDemo() = run { session.startDemo() }
 
     fun submit() {
@@ -134,7 +134,7 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    /** Opens the Google account picker; [activityContext] is used only for this call. */
+    /** Opens the Google account picker. [activityContext] is only used for this call. */
     fun signInWithGoogle(activityContext: Context) = run {
         when (val token = google.requestIdToken(activityContext)) {
             is GoogleTokenResult.Token -> accounts.signInWithGoogle(token.idToken)
@@ -142,7 +142,7 @@ class LoginViewModel @Inject constructor(
         }
     }
 
-    /** One action at a time; a cancelled Google picker is not an error. */
+    /** One action at a time. Closing the Google picker isn't treated as an error. */
     private fun run(block: suspend () -> Any?) {
         if (form.value.busy) return
         form.update { it.copy(busy = true, error = null, notice = null) }

@@ -12,8 +12,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Typed Binance REST calls (spec §7.2), all through [BinanceGateway]. A 2xx body that does not
- * parse becomes [BinanceError.InvalidResponse].
+ * Binance REST calls, all going through [BinanceGateway]. A 2xx body that doesn't parse becomes
+ * [BinanceError.InvalidResponse].
  */
 class BinanceRestApi(
     private val gateway: BinanceGateway,
@@ -26,12 +26,12 @@ class BinanceRestApi(
     private val cacheLock = Mutex()
     private var cachedInfo: Pair<ExchangeInfo, Long>? = null
 
-    /** Diagnostics "Test connection" (spec §7.2). */
+    /** For the "Test connection" button in Diagnostics. */
     suspend fun ping(): BinanceResult<Unit> = gateway.execute(BinanceRequest.ping()).map { }
 
     /**
-     * `/api/v3/time`: the splash probe and the clock sync in one call (spec §7.2, §7.6). The sync is
-     * applied to [ServerClock] and saved for the next process on this boot.
+     * `/api/v3/time`. Used as the splash probe and for the clock sync at the same time. The result
+     * goes into [ServerClock] and is saved for the next process on this boot.
      */
     suspend fun syncServerTime(): BinanceResult<Long> {
         val result = gateway.execute(BinanceRequest.time()).parse { BinanceParsers.parseServerTime(it) }
@@ -46,16 +46,16 @@ class BinanceRestApi(
         return result.map { it.parsed }
     }
 
-    /** Restores the last clock sync saved on this boot (spec §7.6). Returns true if it was applied. */
+    /** Restores the clock sync saved earlier on this boot. Returns true if it was used. */
     suspend fun restoreClock(): Boolean = serverClock.restore(clockStore.load(), bootCounter.bootCount())
 
-    /** `ACTION_TIME_CHANGED`: the held sync may be off, so it is marked stale and synced again now. */
+    /** Device time changed, so our sync might be off. Mark it stale and sync again. */
     suspend fun resyncClock(): BinanceResult<Long> {
         serverClock.requestResync()
         return syncServerTime()
     }
 
-    /** The latest [limit] candles, or the gap backfill from [startTime] (spec §7.5). */
+    /** Latest [limit] candles, or a backfill from [startTime]. */
     suspend fun klines(interval: CandleInterval, limit: Int, startTime: Long? = null): BinanceResult<List<Candle>> =
         gateway.execute(BinanceRequest.klines(interval, limit, startTime))
             .parse { BinanceParsers.parseKlines(it, serverClock.nowMillis()) }
@@ -65,8 +65,8 @@ class BinanceRestApi(
         gateway.execute(BinanceRequest.ticker24h()).parse { BinanceParsers.parseTicker(it) }.map { it.parsed }
 
     /**
-     * Symbol status and weight limit, cached for [exchangeInfoCacheMs] (spec §7.2). A fresh limit
-     * is handed to the gateway's weight tracking.
+     * Symbol status and weight limit, cached for [exchangeInfoCacheMs]. A new limit gets passed on
+     * to the gateway.
      */
     suspend fun exchangeInfo(): BinanceResult<ExchangeInfo> {
         val now = elapsed.elapsedMillis()

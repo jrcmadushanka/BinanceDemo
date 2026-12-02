@@ -26,7 +26,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Spec §7.5 state machine, watchdogs, renewal and candle reconciliation, on fake sockets and virtual time. */
+/** Stream state machine, watchdogs, renewal and candle merging, using fake sockets and virtual time. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MarketStreamManagerTest {
 
@@ -542,7 +542,8 @@ class MarketStreamManagerTest {
         assertFalse(sockets.last.closed)
         assertEquals(StreamState.Live, manager.streamState.value)
 
-        // After the cooldown and its probe, the postponed renewal goes ahead (its retry backs off, capped at 60 s).
+        // Once the cooldown and probe are done the delayed renewal goes ahead (its retry backs off
+        // up to 60 s).
         repeat(20) {
             advance(10_000)
             send(Frames.aggTrade(id = 10L + it))

@@ -33,15 +33,15 @@ abstract class BinanceDemoDatabase : RoomDatabase() {
 }
 
 /**
- * Opens the database (spec §6.12). Release and debug builds use [EncryptedDatabaseFactory]; tests use
- * an in-memory or plain database. [create] throws `PassphraseUnavailableException` when the key is
- * gone and an `SQLiteException` when the file cannot be read: both lead to the recovery screen. No
- * `fallbackToDestructiveMigration`: a missing migration must fail loudly (spec §8.2).
+ * Opens the database. The app uses [EncryptedDatabaseFactory], tests use an in-memory or plain one.
+ * [create] throws `PassphraseUnavailableException` if the key is gone and `SQLiteException` if the
+ * file can't be read, and both go to the recovery screen. No `fallbackToDestructiveMigration` on
+ * purpose, a missing migration should crash loudly instead of wiping user data.
  */
 fun interface DatabaseFactory {
     fun create(): BinanceDemoDatabase
 
-    /** "Start fresh": deletes the database file and its key. */
+    /** For "Start fresh". Deletes the database file and its key. */
     fun wipe() = Unit
 }
 

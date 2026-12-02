@@ -16,7 +16,7 @@ build/
 .cxx
 local.properties
 
-# Secrets and per-developer config: never commit (spec §9.6)
+# Secrets and local config, never commit these
 google-services.json
 **/google-services.json
 keystore.properties

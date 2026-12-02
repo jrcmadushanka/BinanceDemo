@@ -31,7 +31,7 @@ class DataStoreSessionStoreTest {
 
     private val scopes = mutableListOf<CoroutineScope>()
 
-    /** A fresh DataStore on the same file, like a new process (see MarketStateStoresTest for OkioStorage). */
+    /** New DataStore on the same file, like a new process (see MarketStateStoresTest for why OkioStorage). */
     private fun openStore(): DataStore<Preferences> {
         scopes.forEach { it.cancel() }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }

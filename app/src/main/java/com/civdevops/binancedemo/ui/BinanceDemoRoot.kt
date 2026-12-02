@@ -21,7 +21,7 @@ import com.civdevops.binancedemo.feature.splash.StartupWarningSheet
 import com.civdevops.binancedemo.push.NotificationPrompt
 import com.civdevops.binancedemo.ui.common.LocalMoneyFormatter
 
-/** Splash → Login → Home (spec §1.2 P1). Signing out returns to Login; Main is only built when signed in. */
+/** Splash → Login → Home. Signing out goes back to Login, Main is only built while signed in. */
 @Composable
 fun BinanceDemoRoot(appViewModel: AppViewModel, formatter: MoneyFormatter) {
     val state by appViewModel.state.collectAsStateWithLifecycle()
@@ -35,7 +35,7 @@ fun BinanceDemoRoot(appViewModel: AppViewModel, formatter: MoneyFormatter) {
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 Box(Modifier.fillMaxSize()) {
                     when (val stage = state.stage) {
-                        // The system splash covers this until startup finishes (at most 3 s).
+                        // The system splash is covering this until startup is done (max 3 s).
                         AppStage.Starting -> Unit
 
                         AppStage.SignedOut -> LoginRoute()

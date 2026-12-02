@@ -7,7 +7,7 @@ import org.gradle.kotlin.dsl.configure
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension
 
-/** Pure Kotlin/JVM module (`:domain`). No Android, Firebase, Room, OkHttp or Compose (spec §3 #1). */
+/** Plain Kotlin/JVM module (`:domain`). No Android, Firebase, Room, OkHttp or Compose. */
 class JvmLibraryConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {
         pluginManager.apply(libs.pluginId("kotlin-jvm"))

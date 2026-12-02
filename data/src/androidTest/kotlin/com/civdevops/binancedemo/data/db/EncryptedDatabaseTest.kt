@@ -36,8 +36,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * X1 instrumented tests (spec §6.12) on the real Keystore and SQLCipher: the file is not plain
- * SQLite, a wrong key cannot open it, a lost Keystore key leads to recovery, and Start fresh re-seeds.
+ * Runs on the real Keystore and SQLCipher: the file isn't plain SQLite, a wrong key can't open it,
+ * a lost Keystore key goes to recovery, and Start fresh seeds a new wallet.
  */
 @RunWith(AndroidJUnit4::class)
 class EncryptedDatabaseTest {
@@ -103,7 +103,7 @@ class EncryptedDatabaseTest {
         first.open()
         RoomProfileRepository(first, clock, sealer).createIfAbsent(profile)
         val store = RoomTradeStore(first, clock)
-        // The passphrase was zeroed when the database opened; writes must keep working.
+        // The passphrase got zeroed when the database opened, writes should still work.
         store.transaction {
             val wallet = checkNotNull(wallet("p1"))
             val after = Wallet("p1", Usd.parse("9000.00"), Btc.parse("0.01500000"), wallet.version + 1)

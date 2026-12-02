@@ -14,7 +14,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Spec §6.13 calculator cases. Times are minutes from T0; candles are 15 minutes. */
+/** Times are in minutes from T0 and candles are 15 minutes long. */
 class PortfolioHistoryCalculatorTest {
 
     private val seed = Usd.parse("10000.00")
@@ -105,7 +105,7 @@ class PortfolioHistoryCalculatorTest {
         val points = PortfolioHistoryCalculator.points(seed, listOf(sell, buy), candles, at(15), at(30), live = null)
 
         assertEquals(listOf(at(15), at(20), at(25), at(30) - 1), points.map { it.time })
-        // After the round trip the BTC is gone, so the close at 60,000 does not matter.
+        // After the round trip there's no BTC left, so the 60,000 close doesn't change anything.
         assertEquals(listOf("10000.00", "10000.00", "10040.00", "10040.00"), values(points))
     }
 

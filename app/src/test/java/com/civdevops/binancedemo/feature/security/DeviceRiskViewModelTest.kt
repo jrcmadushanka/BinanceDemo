@@ -21,7 +21,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** Spec §6.14 banner rules through the ViewModel: root shows it, emulator-only does not, dismissal sticks. */
+/** Banner rules through the ViewModel: root shows it, emulator only doesn't, and dismissing sticks. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeviceRiskViewModelTest {
 
@@ -73,7 +73,7 @@ class DeviceRiskViewModelTest {
         assertFalse(vm.state.value.bannerVisible)
         assertEquals(3L, settings.riskBannerDismissedVersion.value)
 
-        // A relaunch of the same version keeps it dismissed; an update shows it again.
+        // Relaunching the same version keeps it dismissed, an update shows it again.
         assertFalse(viewModel(detects(RiskSignal.SU_BINARY), version = 3).state.value.bannerVisible)
         assertTrue(viewModel(detects(RiskSignal.SU_BINARY), version = 4).state.value.bannerVisible)
     }

@@ -7,11 +7,11 @@ import androidx.room.Query
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
-// Suspend and Flow only (spec §4.4 rule 6).
+// DAOs only use suspend functions and Flow.
 
 @Dao
 interface ProfileDao {
-    /** Returns the new row id, or -1 if the profile already existed (nothing changes). */
+    /** New row id, or -1 if the profile was already there (nothing changes). */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIfAbsent(profile: ProfileEntity): Long
 
@@ -33,14 +33,14 @@ interface WalletDao {
     @Query("SELECT * FROM wallet WHERE profileId = :profileId")
     fun observe(profileId: String): Flow<WalletEntity?>
 
-    /** Optimistic write (spec §8.3): returns 0 if the stored version is no longer [expectedVersion]. */
+    /** Optimistic lock: returns 0 if the stored version isn't [expectedVersion] anymore. */
     @Query(
         """
         UPDATE wallet SET usd = :usd, btc = :btc, version = :version, seal = :seal, updatedAt = :updatedAt
         WHERE profileId = :profileId AND version = :expectedVersion
         """,
     )
-    @Suppress("LongParameterList") // One bind argument per column: Room cannot bind object fields.
+    @Suppress("LongParameterList") // Room can't bind object fields, so one argument per column
     suspend fun updateIfVersion(
         profileId: String,
         usd: String,
@@ -54,7 +54,7 @@ interface WalletDao {
 
 @Dao
 interface TradeDao {
-    /** Returns the assigned `sequence`. Throws on a duplicate `id` (UNIQUE). */
+    /** Returns the new `sequence`. Throws if the `id` already exists. */
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insert(trade: TradeEntity): Long
 
@@ -64,11 +64,11 @@ interface TradeDao {
     @Query("SELECT * FROM trade WHERE profileId = :profileId ORDER BY sequence DESC")
     fun observeNewestFirst(profileId: String): Flow<List<TradeEntity>>
 
-    /** The ledger in order, for the integrity replay (spec §9.4). */
+    /** All trades in order, used for the integrity replay. */
     @Query("SELECT * FROM trade WHERE profileId = :profileId ORDER BY sequence ASC")
     suspend fun ledger(profileId: String): List<TradeEntity>
 
-    /** The newest trade's MAC: the head of the chain. */
+    /** MAC of the newest trade (the head of the chain). */
     @Query("SELECT mac FROM trade WHERE profileId = :profileId ORDER BY sequence DESC LIMIT 1")
     suspend fun lastMac(profileId: String): String?
 
@@ -96,7 +96,7 @@ interface CandleDao {
     @Query("SELECT * FROM candle_cache WHERE interval = :interval ORDER BY openTime ASC")
     suspend fun load(interval: String): List<CandleEntity>
 
-    /** Keeps the newest [keep] candles of [interval]. */
+    /** Keeps only the newest [keep] candles for [interval]. */
     @Query(
         """
         DELETE FROM candle_cache WHERE interval = :interval AND openTime NOT IN (

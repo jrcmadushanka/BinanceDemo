@@ -26,7 +26,8 @@ class DecimalTest {
 
     @Test
     fun divideFloor_matchesBuyQuantityExample() {
-        // spec §3 #3: qty = floor(spend / price, 8), then cost = ceil(qty × price, 2) must not exceed spend.
+        // qty = floor(spend / price, 8), then cost = ceil(qty × price, 2) must not be more than
+        // spend.
         val price = decimal("65210.45")
         val qty = decimal("1000").divideFloor(price, Scales.BTC)
         assertEquals("0.01533496", qty.toPlain())

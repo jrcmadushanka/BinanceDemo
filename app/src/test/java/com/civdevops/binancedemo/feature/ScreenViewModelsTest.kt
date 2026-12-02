@@ -50,7 +50,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** Spec §11.1 ViewModels: state mapping for live, stale, offline and rate-limited, plus each screen's actions. */
+/** ViewModel state for live, stale, offline and rate limited, plus the actions on each screen. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ScreenViewModelsTest {
 
@@ -59,7 +59,7 @@ class ScreenViewModelsTest {
 
     private val g = TestGraph()
 
-    /** Keeps a WhileSubscribed state flow active, like a screen collecting it. */
+    /** Keeps a WhileSubscribed flow active like a screen collecting it would. */
     private fun <T> TestScope.collecting(flow: StateFlow<T>): StateFlow<T> {
         backgroundScope.launch { flow.collect {} }
         settle()
@@ -344,7 +344,7 @@ class ScreenViewModelsTest {
         assertEquals("the countdown ticks", ConnectionStatus.Reconnecting(2), state.value.status)
     }
 
-    // Shell status for every screen
+    // Shell status
 
     @Test
     fun shell_mapsEveryStatus() = runTest {
@@ -377,7 +377,7 @@ class ScreenViewModelsTest {
         settle()
         assertFalse(locked.value)
 
-        // A raw edit of the wallet row: the sign-in check finds it, and the order path refuses.
+        // Edit the wallet row directly: the sign in check catches it and the order path refuses.
         val wallet = g.portfolio.store.wallets.getValue(profile.id)
         g.portfolio.store.tamperWallet(wallet.copy(usd = Usd.parse("99999.00")))
         g.integrity.verify(profile.id)

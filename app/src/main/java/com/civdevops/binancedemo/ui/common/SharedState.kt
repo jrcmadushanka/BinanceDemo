@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-/** The status chip value for every screen (spec §10), refreshed each second for "Reconnecting in Ns". */
+/** Status chip value for every screen. Refreshes each second for the "Reconnecting in Ns" text. */
 @Singleton
 class ConnectionStatusSource @Inject constructor(
     private val market: MarketRepository,
@@ -40,7 +40,7 @@ class ConnectionStatusSource @Inject constructor(
         market.stale,
         market.rateLimit,
         connectivity.status,
-        // Ticks only while reconnecting, for the "Reconnecting in Ns" countdown; otherwise idle.
+        // Only tick while reconnecting (for the countdown), otherwise stay idle.
         market.streamState.flatMapLatest { if (it is StreamState.Reconnecting) ticker() else flowOf(Unit) },
     ) { stream, stale, rateLimit, network, _ ->
         ConnectionStatus.from(stream, stale, rateLimit, network, elapsed.elapsedMillis())
@@ -59,9 +59,9 @@ class ConnectionStatusSource @Inject constructor(
 }
 
 /**
- * Work that lives as long as a profile is signed in (spec §6.2): the 10 s valuation snapshot, and the
- * full ledger integrity check in the background at sign-in (spec §9.4). Signing out or switching
- * profile cancels it. Starting is idempotent.
+ * Stuff that runs while a profile is signed in: the 10 s valuation snapshot and the full ledger
+ * integrity check in the background after sign in. Signing out or switching profile cancels it.
+ * Safe to call start more than once.
  */
 @Singleton
 class SessionWork @Inject constructor(

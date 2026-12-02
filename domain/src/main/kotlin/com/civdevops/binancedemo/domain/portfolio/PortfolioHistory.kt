@@ -14,7 +14,10 @@ import com.civdevops.binancedemo.domain.trading.Wallet
 private const val HOUR_MS = 3_600_000L
 private const val DAY_MS = 24 * HOUR_MS
 
-/** The chart ranges (spec §6.13): kline interval and candle count per range. [spanMillis] null = since creation. */
+/**
+ * Chart ranges with the kline interval and number of candles for each. [spanMillis] null means
+ * "since the profile was created".
+ */
 enum class HistoryRange(val interval: CandleInterval, val maxCandles: Int, val spanMillis: Long?) {
     DAY(CandleInterval.FIFTEEN_MINUTES, maxCandles = 96, spanMillis = DAY_MS),
     WEEK(CandleInterval.ONE_HOUR, maxCandles = 168, spanMillis = 7 * DAY_MS),
@@ -23,43 +26,44 @@ enum class HistoryRange(val interval: CandleInterval, val maxCandles: Int, val s
 }
 
 /**
- * Candles for a history range (spec §6.13). [cachedOnly] means no fresh data could be fetched (rate
- * limited or offline) and the chart shows "Updated [updatedAt]".
+ * Candles for a range. [cachedOnly] means we couldn't get fresh data (offline or rate limited) so
+ * the chart shows "Updated [updatedAt]".
  */
 data class HistoryCandles(val candles: List<Candle>, val cachedOnly: Boolean, val updatedAt: Long?)
 
-/** Loads klines for a range through the gateway and the candle cache. Never on the order path. */
+/** Loads klines for a range via the gateway and the cache. Not used when placing orders. */
 fun interface HistoryCandleSource {
     suspend fun load(range: HistoryRange, start: Long, now: Long): HistoryCandles
 }
 
-/** The portfolio's value at [time] (epoch ms, server clock). */
+/** Portfolio value at [time] (epoch ms, server time). */
 data class ValuePoint(val time: Long, val value: Usd)
 
-/** Change from the first to the last point. [percent] is null when the first value is zero. */
+/** Change between the first and last point. [percent] is null if the first value is zero. */
 data class HistoryChange(val amount: Usd, val percent: Decimal?) {
     val isUp: Boolean get() = !amount.isNegative
 }
 
 /**
- * Rebuilds the portfolio value over time (spec §6.13): `value(t) = usd(t) + btc(t) × close(t)`, with
- * holdings from the ledger and closes from klines, so the line is complete even for periods when the
- * app was closed. Values use [Valuation.totalUsd] (BTC part floored to the cent). Pure.
+ * Rebuilds the portfolio value over time: `value(t) = usd(t) + btc(t) × close(t)`. Holdings come
+ * from the ledger and prices from klines, so the line has no gaps even for times the app was
+ * closed. Uses [Valuation.totalUsd] (BTC part rounded down to the cent).
  */
 object PortfolioHistoryCalculator {
 
-    /** The range start, clamped to the profile's creation: a young profile shows only its own lifespan. */
+    /** Start of the range, but never before the profile was created. */
     fun rangeStart(range: HistoryRange, createdAt: Long, now: Long): Long =
         range.spanMillis?.let { maxOf(now - it, createdAt) } ?: createdAt
 
     /**
-     * Points from [start] to [now], oldest first:
-     * - one at [start] (the open of the candle covering it), with the holdings at that moment;
-     * - one per candle close inside the range;
-     * - one per trade inside the range, at its own execution price (so it matches the ledger exactly);
-     * - the live quote last, if there is one.
+     * Builds the points from [start] to [now], oldest first:
+     * - one at [start] (open of the candle that covers it) with the holdings at that time
+     * - one for each candle close in the range
+     * - one for each trade in the range, at its own price so it lines up with the ledger
+     * - the live quote at the end, if we have one
      *
-     * [trades] may be in any order. [seedUsd] is the profile's initial credit (holdings before any trade).
+     * [trades] can be in any order. [seedUsd] is the starting credit (holdings before the first
+     * trade).
      */
     @Suppress("LongParameterList")
     fun points(
@@ -95,7 +99,7 @@ object PortfolioHistoryCalculator {
         }
     }
 
-    /** First to last; null with fewer than two points. */
+    /** First to last point. Null if there are less than two points. */
     fun change(points: List<ValuePoint>): HistoryChange? {
         if (points.size < 2) return null
         val first = points.first().value
@@ -109,7 +113,7 @@ object PortfolioHistoryCalculator {
     }
 
     private class Holdings(private val seedUsd: Usd, private val ledger: List<Trade>) {
-        /** Holdings after every trade executed at or before [time]. */
+        /** Holdings after all trades up to and including [time]. */
         fun valueAt(time: Long, price: Price): Usd {
             val last = ledger.lastOrNull { it.executedAt <= time }
             val wallet = last?.walletAfter() ?: Wallet(PROFILE, seedUsd, Btc.ZERO, 0)

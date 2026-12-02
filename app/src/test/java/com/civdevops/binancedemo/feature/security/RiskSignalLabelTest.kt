@@ -4,7 +4,7 @@ import com.civdevops.binancedemo.domain.security.RiskSignal
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Every signal has its own plain-language line in Settings → Security (spec §6.14). */
+/** Every signal needs its own line of text in Settings > Security. */
 class RiskSignalLabelTest {
     @Test
     fun everySignal_hasADistinctLabel() {

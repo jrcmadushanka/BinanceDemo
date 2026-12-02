@@ -10,28 +10,28 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
-/** Everything the full check reads for one profile. [trades] are oldest first. */
+/** Everything the full check needs for one profile. [trades] are oldest first. */
 data class LedgerSnapshot(val initialUsd: Usd, val wallet: Wallet, val seal: String?, val trades: List<Trade>)
 
-/** Reads a profile's ledger for [IntegrityMonitor]. Null if the profile or its wallet does not exist. */
+/** Loads a profile's ledger. Returns null if the profile or wallet is missing. */
 fun interface LedgerReader {
     suspend fun load(profileId: String): LedgerSnapshot?
 }
 
 sealed interface IntegrityStatus {
-    /** Not checked yet in this process. Trading is allowed; the order path still checks the seal. */
+    /** Not checked yet. Trading still works because the order path checks the seal anyway. */
     data object Unchecked : IntegrityStatus
 
     data object Ok : IntegrityStatus
 
-    /** Trading is refused until the user resets the portfolio (spec §9.4). Never repaired silently. */
+    /** No trading until the user resets the portfolio. We never try to fix the data quietly. */
     data class Locked(val failure: IntegrityFailure) : IntegrityStatus
 }
 
 /**
- * The per-profile integrity state (spec §9.4). [verify] runs the full chain and replay check (in the
- * background at sign-in, and after a reset); the order path calls [lock] when the wallet seal fails.
- * [isLocked] feeds `TradingRules.integrityOk`.
+ * Keeps track of whether each profile's ledger can be trusted. [verify] does the full chain +
+ * replay check (in the background after sign in, and after a reset). The order path calls [lock] if
+ * the wallet seal doesn't match. [isLocked] is what ends up in `TradingRules.integrityOk`.
  */
 class IntegrityMonitor(private val reader: LedgerReader, private val sealer: IntegritySealer) {
 
@@ -44,7 +44,9 @@ class IntegrityMonitor(private val reader: LedgerReader, private val sealer: Int
 
     fun lock(profileId: String, failure: IntegrityFailure) = set(profileId, IntegrityStatus.Locked(failure))
 
-    /** Checks the whole ledger and records the result. A row that cannot be read counts as tampered. */
+    /**
+     * Checks the whole ledger and saves the result. If a row can't be read we treat it as tampered.
+     */
     suspend fun verify(profileId: String): IntegrityStatus {
         val status = try {
             val snapshot = reader.load(profileId) ?: return IntegrityStatus.Unchecked
@@ -53,7 +55,7 @@ class IntegrityMonitor(private val reader: LedgerReader, private val sealer: Int
         } catch (e: CancellationException) {
             throw e
         } catch (@Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception) {
-            // The mappers reject amounts this app could not have written (wrong scale, negative).
+            // The mappers throw on values we would never write ourselves (wrong scale, negative).
             IntegrityStatus.Locked(IntegrityFailure.UNREADABLE)
         }
         set(profileId, status)

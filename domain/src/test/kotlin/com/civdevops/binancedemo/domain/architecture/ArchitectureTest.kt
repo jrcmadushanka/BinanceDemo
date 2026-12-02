@@ -7,8 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Module-boundary and KMP-readiness rules (spec §3 #1, §4.4). Violations are collected and compared
- * with an empty list, so the failure message names every offending file.
+ * Checks the module boundaries (what each module is allowed to import). Violations are collected
+ * into a list and compared to an empty list, so the failure message shows every bad file at once.
  */
 class ArchitectureTest {
 
@@ -30,7 +30,8 @@ class ArchitectureTest {
 
     @Test
     fun theScopeActuallyContainsTheDomainSources() {
-        // Guards against a vacuous pass if Konsist ever resolves an empty scope.
+        // Make sure Konsist actually found files, otherwise the test would pass with nothing
+        // checked.
         assertTrue("domain scope has ${domainFiles.size} files", domainFiles.size >= 10)
         assertTrue(domainFiles.any { it.name == "TradingEngine" })
     }

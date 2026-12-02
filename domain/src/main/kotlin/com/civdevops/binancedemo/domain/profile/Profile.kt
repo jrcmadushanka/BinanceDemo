@@ -6,9 +6,8 @@ import kotlinx.coroutines.flow.Flow
 enum class ProfileType { DEMO, EMAIL, GOOGLE }
 
 /**
- * A signed-in identity with its own wallet and ledger (spec §8.2). [initialUsd] is the
- * `INITIAL_DEMO_CREDIT_USD` read once when the profile was created; it never changes afterwards
- * (spec §3 #11) and is what a reset re-seeds to.
+ * A signed in user with their own wallet and ledger. [initialUsd] is the starting credit read from
+ * config when the profile was created. It never changes after that and a reset goes back to it.
  */
 data class Profile(
     val id: String,
@@ -22,8 +21,9 @@ interface ProfileRepository {
     fun observeProfile(profileId: String): Flow<Profile?>
 
     /**
-     * Creates [profile] and its seed wallet `(initialUsd, 0 BTC)` in one transaction. If the profile
-     * already exists nothing changes and this returns false: the seed never runs twice (spec §8.2).
+     * Creates [profile] and its starting wallet `(initialUsd, 0 BTC)` in one transaction. If the
+     * profile already exists nothing happens and it returns false, so a profile is never funded
+     * twice.
      */
     suspend fun createIfAbsent(profile: Profile): Boolean
 }

@@ -23,7 +23,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** Spec §11.1 Login: provider visibility by flags and build; validation; error mapping. */
+/** Which providers show up for each flag/build, validation and error mapping. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LoginViewModelTest {
 

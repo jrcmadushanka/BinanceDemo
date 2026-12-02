@@ -3,11 +3,11 @@ package com.civdevops.binancedemo.buildlogic
 import com.android.build.api.dsl.CommonExtension
 import org.gradle.api.JavaVersion
 
-/** Single source of truth for SDK levels and the JVM target (spec §5). */
+/** SDK levels and JVM target, all in one place. */
 internal object AndroidSdk {
     const val COMPILE = 37
 
-    /** Compose 1.13 (BOM 2026.11.01) requires 37.1+. AGP 9.3.3 is tested up to 37.1, so stay there. */
+    /** Compose 1.13 (BOM 2026.11.01) needs 37.1+. AGP 9.3.3 is only tested up to 37.1 so we stay there. */
     const val COMPILE_MINOR = 1
     const val TARGET = 37
     const val MIN = 26
@@ -16,8 +16,8 @@ internal object AndroidSdk {
 internal val JAVA_VERSION = JavaVersion.VERSION_17
 
 /**
- * Shared Android settings for application and library modules.
- * With AGP 9 built-in Kotlin, `kotlin.compilerOptions.jvmTarget` follows `compileOptions.targetCompatibility`.
+ * Android settings shared by app and library modules. With AGP 9's built-in Kotlin,
+ * `kotlin.compilerOptions.jvmTarget` follows `compileOptions.targetCompatibility`.
  */
 internal fun CommonExtension.configureAndroidCommon() {
     compileSdk {

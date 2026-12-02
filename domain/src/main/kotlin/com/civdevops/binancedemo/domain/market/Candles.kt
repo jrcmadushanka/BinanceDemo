@@ -22,14 +22,12 @@ data class Candle(
     val closed: Boolean,
 )
 
-/**
- * Pure candle reconciliation (spec §7.5). Lists are ordered by [Candle.openTime], oldest first.
- */
+/** Candle list helpers. Lists are sorted by [Candle.openTime], oldest first. */
 object CandleReducer {
 
     /**
-     * Applies a live kline: the same open time as the last candle replaces it, a newer one is
-     * appended (trimming the oldest beyond [maxSize]), and an older one is ignored.
+     * Applies a live kline. Same open time as the last candle replaces it, a newer one gets
+     * appended (and the oldest dropped past [maxSize]), an older one is ignored.
      */
     fun apply(candles: List<Candle>, update: Candle, maxSize: Int): List<Candle> {
         val last = candles.lastOrNull() ?: return listOf(update)
@@ -41,8 +39,8 @@ object CandleReducer {
     }
 
     /**
-     * Merges a REST page into the series by open time. REST wins for closed candles; an open REST
-     * candle never replaces the live one already held.
+     * Merges a page from REST by open time. REST wins for closed candles, but an open REST candle
+     * doesn't overwrite the live one we already have.
      */
     fun merge(existing: List<Candle>, rest: List<Candle>, maxSize: Int): List<Candle> {
         val byOpenTime = existing.associateByTo(LinkedHashMap()) { it.openTime }
@@ -53,8 +51,9 @@ object CandleReducer {
     }
 
     /**
-     * After a reconnect or a return from background: if more than one interval has passed since the
-     * last candle opened, returns the REST `startTime` for the backfill (the last open time).
+     * Used after a reconnect or coming back from background. If more than one interval passed since
+     * the last candle opened, returns the `startTime` to backfill from (the last open time).
+     * Otherwise null.
      */
     fun backfillStartTime(candles: List<Candle>, nowMillis: Long, interval: CandleInterval): Long? {
         val lastOpen = candles.lastOrNull()?.openTime ?: return null

@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.map
 class InMemoryProfileRepository : ProfileRepository {
     private val profiles = MutableStateFlow<Map<String, Profile>>(emptyMap())
 
-    /** Called with each newly created profile, e.g. to seed its wallet in a fake store. */
+    /** Called for every new profile, e.g. to seed its wallet in a fake store. */
     var onCreate: (Profile) -> Unit = {}
 
     val all: Map<String, Profile> get() = profiles.value

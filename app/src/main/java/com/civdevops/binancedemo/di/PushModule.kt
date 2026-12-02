@@ -20,7 +20,7 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 
-/** Notifications and FCM (spec §6.10). Without Firebase config the push service is a no-op. */
+/** Notifications and FCM. Without Firebase config the push service does nothing. */
 @Module
 @InstallIn(SingletonComponent::class)
 object PushModule {

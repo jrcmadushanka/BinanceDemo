@@ -22,12 +22,13 @@ import androidx.compose.ui.unit.dp
 
 const val LINE_CHART_TAG = "line_chart"
 
-/** One point of a line chart: [time] in epoch ms, [value] only for placing pixels (never money). */
+/** One point on the line chart. [time] is epoch ms, [value] is only for drawing (never money). */
 data class LinePoint(val time: Long, val value: Double)
 
 /**
- * Pure pixel geometry for [LineChart]: x by time (so irregular points, such as trades, sit where they
- * happened), y auto-scaled with padding, and the nearest point to a touch for scrubbing.
+ * Pixel math for [LineChart]. x is by time, so uneven points like trades show up where they
+ * happened. y is auto scaled with some padding. Also finds the closest point to a touch for
+ * scrubbing.
  */
 class LineGeometry(private val points: List<LinePoint>) {
     private val firstTime = points.firstOrNull()?.time ?: 0L
@@ -45,7 +46,7 @@ class LineGeometry(private val points: List<LinePoint>) {
 
     fun y(index: Int, height: Float): Float = frame?.y(points[index].value, height) ?: (height / 2f)
 
-    /** Index of the point whose x is closest to [touchX], or null with no points. */
+    /** Index of the point closest to [touchX], or null if there are no points. */
     fun nearestIndex(touchX: Float, width: Float): Int? {
         if (points.isEmpty()) return null
         return points.indices.minBy { kotlin.math.abs(x(it, width) - touchX) }
@@ -58,8 +59,8 @@ class LineGeometry(private val points: List<LinePoint>) {
 }
 
 /**
- * The portfolio value line (spec §6.13), drawn on Canvas like the candlesticks. Drag or tap to scrub:
- * [onScrub] gets the nearest point index, and null when the finger lifts.
+ * Portfolio value line, drawn on Canvas like the candlesticks. Drag or tap to scrub: [onScrub] gets
+ * the closest point index, and null when the finger lifts.
  */
 @Composable
 fun LineChart(

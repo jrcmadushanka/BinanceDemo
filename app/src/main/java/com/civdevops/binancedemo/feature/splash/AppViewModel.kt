@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Where the app is: still starting (splash on screen), signed out (Login) or signed in (Home). */
+/** Where the app is: starting (splash showing), signed out (Login) or signed in (Home). */
 sealed interface AppStage {
     data object Starting : AppStage
 
@@ -32,27 +32,26 @@ sealed interface AppStage {
 
     data class SignedIn(val profile: Profile) : AppStage
 
-    /** The local portfolio cannot be opened (spec §6.12). Only "Start fresh" leads on. */
+    /** Local portfolio can't be opened. The only way forward is "Start fresh". */
     data class Recovery(val reason: RecoveryReason) : AppStage
 }
 
 data class AppUiState(
     val stage: AppStage = AppStage.Starting,
-    /** A non-blocking startup warning (spec §6.1); null when there is none or it was dismissed. */
+    /** Startup warning that doesn't block. Null if there isn't one or it was dismissed. */
     val warning: ProbeResult? = null,
     val retrying: Boolean = false,
-    /** "Start fresh" is running. */
     val recovering: Boolean = false,
-    /** A notification route waiting for a signed-in profile (the auth gate, spec §6.10). */
+    /** Route from a notification that's waiting for someone to sign in. */
     val pendingRoute: DeepLinkRoute? = null,
-    /** Show the notification explanation (first sign-in only). The UI still checks the permission. */
+    /** Show the notification explainer (first sign in only). The UI still checks the permission. */
     val offerNotifications: Boolean = false,
     val theme: ThemeMode = ThemeMode.DARK,
 )
 
 /**
- * App-wide state (spec §6.1, §6.2): runs the startup checks once, then follows the signed-in profile.
- * The splash stays up until [AppUiState.stage] leaves [AppStage.Starting] (at most 3 s).
+ * App wide state. Runs the startup checks once and then follows the signed in profile. The splash
+ * stays up until [AppUiState.stage] is no longer [AppStage.Starting] (max 3 s).
  */
 @HiltViewModel
 class AppViewModel @Inject constructor(
@@ -82,7 +81,8 @@ class AppViewModel @Inject constructor(
     ) { local, profile, theme, storage, promptShown ->
         AppUiState(
             stage = when {
-                // Recovery wins over everything, also when the open fails after the splash timeout.
+                // Recovery beats everything else, even if the open fails after the splash timed
+                // out.
                 storage is StorageStatus.NeedsRecovery -> AppStage.Recovery(storage.reason)
 
                 !local.started -> AppStage.Starting
@@ -111,8 +111,8 @@ class AppViewModel @Inject constructor(
     }
 
     /**
-     * Recovery "Start fresh" (spec §6.12): deletes the unreadable portfolio and its key, then opens a
-     * new one. Only called after the typed confirmation; never automatic.
+     * "Start fresh" on the recovery screen: deletes the unreadable portfolio and its key, then
+     * opens a new one. Only called after the user typed the confirmation, never automatically.
      */
     fun startFresh() {
         if (local.value.recovering) return
@@ -126,7 +126,7 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    /** A route from a notification tap; kept until a profile is signed in. Unknown routes are Home. */
+    /** Route from a notification tap. Kept until a profile is signed in. Unknown routes go Home. */
     fun onDeepLink(raw: String?) {
         val route = DeepLinkRoute.parse(raw) ?: return
         local.update { it.copy(pendingRoute = route) }
@@ -136,7 +136,7 @@ class AppViewModel @Inject constructor(
         local.update { it.copy(pendingRoute = null) }
     }
 
-    /** The explanation was shown once (allowed or not): it is never shown again (spec §6.10). */
+    /** The explainer was shown (allowed or not), so we never show it again. */
     fun notificationPromptDone() {
         viewModelScope.launch { uiSettings.setNotificationPromptShown() }
     }
@@ -145,7 +145,7 @@ class AppViewModel @Inject constructor(
         viewModelScope.launch { session.signOut() }
     }
 
-    /** Retry on the warning sheet. It respects the cooldown: nothing is sent while paused. */
+    /** Retry on the warning sheet. Still respects the cooldown, nothing is sent while paused. */
     fun retryCheck() {
         if (local.value.retrying) return
         local.update { it.copy(retrying = true) }

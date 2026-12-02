@@ -13,7 +13,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class PushTest {
 
-    // --- DeepLinkRoute (spec §6.10 allowlist, U17) ---
+    // DeepLinkRoute
 
     @Test
     fun theAllowlistedRoutes_parse() {
@@ -41,7 +41,7 @@ class PushTest {
         }
     }
 
-    // --- PushPayloads ---
+    // PushPayloads
 
     @Test
     fun aNotificationMessage_becomesAnAnnouncement() {
@@ -113,7 +113,7 @@ class PushTest {
         assertEquals(PushPayloads.MAX_BODY, parsed?.body?.length)
     }
 
-    // --- PushController ---
+    // PushController
 
     private class RecordingPush : PushService {
         val calls = mutableListOf<String>()

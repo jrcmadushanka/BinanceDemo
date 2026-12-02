@@ -16,8 +16,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Phase 0 gate: the Hilt graph builds, the splash hands over, and the root screen renders. The
- * activity is launched and closed by the test, like the other UI tests, so no activity outlives it.
+ * Smoke test: the Hilt graph builds, the splash goes away and the root screen shows up. The test
+ * opens and closes the activity itself like the other UI tests, so nothing leaks into the next
+ * test.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)

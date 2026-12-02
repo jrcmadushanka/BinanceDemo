@@ -19,7 +19,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Spec §8.3 and §11.2 persistence 2–4, against an in-memory store with SQLite-like semantics. */
+/** Runs against an in-memory store that behaves like SQLite (one writer, rollback on throw). */
 class PlaceMarketOrderUseCaseTest {
 
     private val clock = FakeClock()
@@ -54,7 +54,7 @@ class PlaceMarketOrderUseCaseTest {
     private fun sell(qty: String, id: String = "order-1", quote: Quote? = quote()) =
         PlaceOrderCommand(PROFILE, id, OrderRequest.Sell(Btc.parse(qty)), quote)
 
-    /** Server time 1,764,500,123,000 with a 100 ms round trip → 1,764,500,123,050 at receive. */
+    /** Server time 1,764,500,123,000 with a 100 ms round trip, so 1,764,500,123,050 when received. */
     private fun syncServerClock() = serverClock.onServerTime(
         serverTimeMs = 1_764_500_123_000L,
         sentElapsed = clock.elapsedMillis() - 100,

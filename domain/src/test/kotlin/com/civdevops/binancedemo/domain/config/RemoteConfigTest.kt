@@ -17,7 +17,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class RemoteConfigTest {
 
-    /** The XML defaults, as `res/xml/remote_config_defaults.xml` ships them. */
+    /** Same values as `res/xml/remote_config_defaults.xml`. */
     private val defaults = mapOf(
         ConfigKeys.PING_BINANCE_ON_START to "true",
         ConfigKeys.ALLOW_DEMO_USERS to "true",
@@ -31,7 +31,7 @@ class RemoteConfigTest {
         ConfigKeys.ENABLE_DEVICE_RISK_WARNING to "true",
     )
 
-    // --- AppConfigParser ---
+    // AppConfigParser
 
     @Test
     fun theXmlDefaults_parseToTheBuiltInDefaults_withNoIssues() {
@@ -138,7 +138,7 @@ class RemoteConfigTest {
     private fun credit(raw: String): Usd =
         AppConfigParser.parse(mapOf(ConfigKeys.INITIAL_DEMO_CREDIT_USD to raw)).config.initialDemoCredit
 
-    // --- RemoteConfigRepository ---
+    // RemoteConfigRepository
 
     private val reporter = RecordingCrashReporter()
 

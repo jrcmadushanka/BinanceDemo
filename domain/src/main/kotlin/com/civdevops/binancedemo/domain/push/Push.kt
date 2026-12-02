@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * Where a notification tap may lead (spec §6.10). This is the whole allowlist: anything else goes to
- * Home, and every route is behind the auth gate.
+ * Screens a notification tap is allowed to open. Anything not in this list goes to Home, and all of
+ * them still need the user to be signed in.
  */
 enum class DeepLinkRoute(val key: String) {
     HOME("home"),
@@ -20,7 +20,7 @@ enum class DeepLinkRoute(val key: String) {
     ;
 
     companion object {
-        /** Null when there is no link; an unknown or malformed value is [HOME], never an error. */
+        /** Null when there's no link. Unknown or broken values go to [HOME] instead of failing. */
         fun parse(raw: String?): DeepLinkRoute? {
             if (raw == null) return null
             val key = raw.trim().lowercase()
@@ -29,7 +29,6 @@ enum class DeepLinkRoute(val key: String) {
     }
 }
 
-/** The notification channels (spec §6.10). */
 enum class NotificationChannelId(val id: String) {
     ANNOUNCEMENTS("announcements"),
     MARKET_UPDATES("market_updates"),
@@ -37,7 +36,7 @@ enum class NotificationChannelId(val id: String) {
     SECURITY_ALERTS("security_alerts"),
 }
 
-/** What a push becomes: a notification and nothing else. Payloads never trade (spec §6.10). */
+/** A push only ever becomes a notification. It can never place a trade. */
 data class PushNotification(
     val channel: NotificationChannelId,
     val title: String,
@@ -50,9 +49,9 @@ object PushPayloads {
     const val MAX_BODY = 400
 
     /**
-     * An FCM message → a notification to show, or null when it has no title. Only `channel` and
-     * `route` are read from the data; `trade_activity` is reserved for local receipts, so a remote
-     * message asking for it lands in announcements. Text is trimmed and length-limited.
+     * Turns an FCM message into a notification, or null if there's no title. We only read `channel`
+     * and `route` from the data. `trade_activity` is only for our own local receipts, so a remote
+     * message using it gets moved to announcements. Text is trimmed and cut to a max length.
      */
     fun parse(data: Map<String, String>, title: String?, body: String?): PushNotification? {
         val heading = (title ?: data["title"])?.trim()?.take(MAX_TITLE)
@@ -65,12 +64,12 @@ object PushPayloads {
     private val REMOTE_CHANNELS = NotificationChannelId.entries - NotificationChannelId.TRADE_ACTIVITY
 }
 
-/** FCM registration (spec §6.10). Builds without Firebase bind a no-op. */
+/** FCM registration. Builds without Firebase just get a no-op. */
 interface PushService {
-    /** Allows token generation and subscribes to the `all_users` and `announcements` topics. */
+    /** Turns on token generation and subscribes to the `all_users` and `announcements` topics. */
     suspend fun enable()
 
-    /** Unsubscribes, deletes the token and stops automatic registration. */
+    /** Unsubscribes, deletes the token and turns off auto registration. */
     suspend fun disable()
 
     companion object {
@@ -78,7 +77,7 @@ interface PushService {
     }
 }
 
-/** Follows `ENABLE_PUSH_NOTIFICATIONS`: registers when on, unregisters when off (spec §6.10). */
+/** Watches `ENABLE_PUSH_NOTIFICATIONS` and registers or unregisters to match. */
 class PushController(
     private val config: ConfigRepository,
     private val push: PushService,
@@ -93,13 +92,14 @@ class PushController(
             } catch (
                 @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
             ) {
-                // Offline or Play services missing: registration is retried on the next change or start.
+                // Probably offline or no Play services. We try again on the next change or app
+                // start.
             }
         }
     }
 }
 
-/** A local receipt on the `trade_activity` channel after a fill (spec §6.10). */
+/** Posts a local receipt on the `trade_activity` channel after a trade fills. */
 fun interface TradeNotifier {
     fun tradeFilled(fill: Fill)
 }

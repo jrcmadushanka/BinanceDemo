@@ -17,7 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Spec §6.2 Google: cancel, no credentials and the missing-configuration case. */
+/** Google sign in: cancel, no credentials and missing config. */
 @RunWith(RobolectricTestRunner::class)
 class GoogleCredentialsTest {
 
@@ -31,7 +31,7 @@ class GoogleCredentialsTest {
 
     @Test
     fun aGoogleCredential_yieldsItsIdToken() {
-        // The credential checks that the token is JWT-shaped; the content is never parsed here.
+        // The credential only checks the token looks like a JWT, we never parse it here.
         val jwt = "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.c2ln"
         val google = GoogleIdTokenCredential("user@gmail.com", jwt, "User", null, null, null, null)
 

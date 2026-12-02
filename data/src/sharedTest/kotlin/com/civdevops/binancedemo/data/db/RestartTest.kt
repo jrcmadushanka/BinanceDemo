@@ -28,7 +28,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec §11.2 persistence 5: write → close → reopen the file-backed database → nothing changed. */
+/** Write, close, reopen the database file, and check nothing changed. */
 @RunWith(AndroidJUnit4::class)
 class RestartTest {
 

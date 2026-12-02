@@ -25,8 +25,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Spec §11.3 U17: a notification deep link opens behind the auth gate; an unknown route goes Home.
- * The launcher activity is exported, so the route extra is treated as untrusted input.
+ * A notification deep link only opens after sign in, and an unknown route goes to Home. The
+ * launcher activity is exported so we treat the route extra as untrusted.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -89,7 +89,7 @@ class DeepLinkUiTest {
         waitForTag(HOME_TOTAL_TAG)
         composeRule.onNodeWithText(context.getString(R.string.nav_market)).performClick()
 
-        // What the system does for a tap on a notification while the activity is on top.
+        // Same as what the system does when you tap a notification while the activity is on top.
         scenario?.onActivity { activity ->
             InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(activity, intent("history"))
         }

@@ -37,12 +37,12 @@ import java.time.ZoneId
 import java.util.Locale
 import javax.inject.Singleton
 
-/** Use cases are plain domain classes wired here (spec §4.4 rule 9). */
+/** The use cases are plain Kotlin classes from :domain, so we create them here. */
 @Module
 @InstallIn(SingletonComponent::class)
 object TradingModule {
 
-    /** The trading flag (config) and the market halt (spec §3 #7). Integrity is added per profile by the use case. */
+    /** Trading flag from config plus the market halt. The use case adds the integrity check per profile. */
     @Provides
     @Singleton
     fun provideTradingRules(market: MarketRepository, config: ConfigRepository): TradingRulesProvider =
@@ -51,13 +51,13 @@ object TradingModule {
             base = { TradingRules(tradingEnabled = config.config.value.enableTrading) },
         )
 
-    /** One per process: it holds each profile's lock state (spec §9.4). */
+    /** One per process, it keeps the lock state for each profile. */
     @Provides
     @Singleton
     fun provideIntegrityMonitor(reader: LedgerReader, sealer: IntegritySealer): IntegrityMonitor =
         IntegrityMonitor(reader, sealer)
 
-    /** A singleton, so every caller shares the order mutex (spec §4.3). */
+    /** Singleton so everyone shares the same order mutex. */
     @Provides
     @Singleton
     @Suppress("LongParameterList")
@@ -119,11 +119,11 @@ object TradingModule {
         serverClock: ServerClock,
     ): ValuationSnapshotter = ValuationSnapshotter(valuations, elapsed, serverClock)
 
-    /** Formats with the device locale (spec §10). */
+    /** Uses the device locale. */
     @Provides
     fun provideMoneyFormatter(): MoneyFormatter = MoneyFormatter(Locale.getDefault())
 
-    /** Display grouping uses the device time zone (spec §7.6). */
+    /** Uses the device time zone for grouping by day. */
     @Provides
     fun provideZoneId(): ZoneId = ZoneId.systemDefault()
 }

@@ -7,68 +7,75 @@ import com.civdevops.binancedemo.domain.trading.Trade
 import com.civdevops.binancedemo.domain.trading.Wallet
 
 /**
- * A per-profile HMAC-SHA256 key (spec §9.4): Keystore alias `ledger_mac_<profileId>` on Android. The
- * key never leaves the provider.
+ * Gives us an HMAC-SHA256 key per profile. On Android it's a Keystore key called
+ * `ledger_mac_<profileId>` and the key itself never leaves the Keystore.
  */
 interface MacProvider {
     /**
-     * Creates the profile's key if it does not exist. Called only when the ledger is empty (seed, reset),
-     * so a lost key is replaced only by an explicit reset.
+     * Makes the key if it doesn't exist yet. We only call this when the ledger is empty (new
+     * profile or reset), so a lost key can only come back through a reset.
      */
     fun ensureKey(profileId: String)
 
-    /** The MAC of [data] under the profile's key, or null if the key is missing or unusable. */
+    /** MAC of [data], or null if the key is missing or broken. */
     fun mac(profileId: String, data: ByteArray): ByteArray?
 }
 
-/** Why a ledger failed its check (spec §9.4). Typed, never a string. */
+/** Reasons the ledger check can fail. */
 enum class IntegrityFailure {
-    /** The key is gone (app data cleared, Keystore wiped). Not treated as a fresh account. */
+    /** Key is gone (app data cleared or Keystore wiped). We don't treat this as a new account. */
     KEY_MISSING,
 
-    /** The wallet row does not match its seal, or the seal is absent. */
+    /** Wallet row doesn't match its seal, or there's no seal at all. */
     WALLET_SEAL,
 
-    /** A trade's MAC is wrong, or the `prevMac` links are broken (edited, deleted or reordered rows). */
+    /**
+     * A trade MAC is wrong or the `prevMac` chain is broken (rows edited, deleted or moved around).
+     */
     TRADE_CHAIN,
 
-    /** Replaying the ledger from the initial credit does not give the stored balances. */
+    /** Replaying all trades from the starting credit doesn't give the stored balances. */
     REPLAY_MISMATCH,
 
-    /** A stored row could not be read back (an amount this app could not have written). */
+    /** A row couldn't be read back, e.g. an amount this app would never write. */
     UNREADABLE,
 }
 
 /**
- * Seals the ledger (spec §9.4). Pure: all key use goes through [MacProvider].
+ * Signs the ledger so we can tell if someone edited the database. All key work goes through
+ * [MacProvider].
  *
  * - `trade.mac = HMAC(canonical(trade) ‖ prevMac)`
  * - `wallet.seal = HMAC(profileId ‖ usd ‖ btc ‖ version ‖ lastTradeMac)`
  *
- * Fields are length-prefixed, so no value can shift into the next one. Money is the fixed-scale plain
- * string the database stores.
+ * Every field is length-prefixed so one value can't leak into the next. Money uses the same plain
+ * string that's stored in the database.
  */
 class IntegritySealer(private val macs: MacProvider) {
 
     fun ensureKey(profileId: String) = macs.ensureKey(profileId)
 
-    /** The MAC for [trade] chained after [prevMac], or null if the key is missing. */
+    /** MAC for [trade] chained after [prevMac]. Null if the key is missing. */
     fun tradeMac(trade: Trade, prevMac: String?): String? =
         macs.mac(trade.profileId, tradeBytes(trade, prevMac))?.toHex()
 
-    /** The wallet seal over [wallet] and the newest trade's MAC, or null if the key is missing. */
+    /** Seal for [wallet] plus the latest trade MAC. Null if the key is missing. */
     fun walletSeal(wallet: Wallet, lastTradeMac: String?): String? =
         macs.mac(wallet.profileId, walletBytes(wallet, lastTradeMac))?.toHex()
 
-    /** Checks the wallet seal only: the cheap check before each trade. Null means it holds. */
+    /**
+     * Quick check that only looks at the wallet seal, we run it before every trade. Null means all
+     * good.
+     */
     fun checkWallet(wallet: Wallet, seal: String?, lastTradeMac: String?): IntegrityFailure? {
         val expected = walletSeal(wallet, lastTradeMac) ?: return IntegrityFailure.KEY_MISSING
         return if (seal != null && constantTimeEquals(expected, seal)) null else IntegrityFailure.WALLET_SEAL
     }
 
     /**
-     * The full check (spec §9.4 step 2): the MAC chain over [trades] (oldest first), then a replay from
-     * [initialUsd] and 0 BTC that must end at [wallet], then the wallet seal. Null means it holds.
+     * Full check: walk the MAC chain over [trades] (oldest first), replay them from [initialUsd]
+     * and 0 BTC and make sure we end up at [wallet], then check the wallet seal. Null means all
+     * good.
      */
     fun checkLedger(initialUsd: Usd, wallet: Wallet, seal: String?, trades: List<Trade>): IntegrityFailure? {
         val start: ChainWalk = ChainWalk.At(initialUsd, Btc.ZERO, lastMac = null)
@@ -88,7 +95,10 @@ class IntegritySealer(private val macs: MacProvider) {
         }
     }
 
-    /** Where a ledger walk is: the replayed balances and the chain head, or the first failure. */
+    /**
+     * State while walking the ledger: balances so far and the chain head, or the first failure we
+     * hit.
+     */
     private sealed interface ChainWalk {
         data class At(val usd: Usd, val btc: Btc, val lastMac: String?) : ChainWalk
 
@@ -111,7 +121,10 @@ class IntegritySealer(private val macs: MacProvider) {
         }
     }
 
-    /** The balances after [trade], or null if its stored before/after values do not follow from [usd], [btc]. */
+    /**
+     * Balances after [trade], or null if its stored before/after values don't follow from [usd] and
+     * [btc].
+     */
     private fun replay(trade: Trade, usd: Usd, btc: Btc): Pair<Usd, Btc>? {
         if (trade.usdBefore != usd || trade.btcBefore != btc) return null
         val (usdAfter, btcAfter) = when (trade.side) {
@@ -167,7 +180,7 @@ class IntegritySealer(private val macs: MacProvider) {
             }
         }
 
-        /** Compares without an early exit, so timing does not reveal how much of a MAC matched. */
+        /** No early return, so the timing doesn't leak how much of the MAC matched. */
         fun constantTimeEquals(a: String, b: String): Boolean {
             if (a.length != b.length) return false
             var diff = 0

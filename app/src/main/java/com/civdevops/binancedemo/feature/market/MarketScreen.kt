@@ -64,7 +64,7 @@ fun MarketScreen(onTrade: (Side) -> Unit, viewModel: MarketViewModel = hiltViewM
                 Stat(stringResource(R.string.market_low_24h), formatter.price(ticker.low))
             }
         }
-        // Retry is disabled while paused: the cooldown must run out first (spec §7.4, U10).
+        // Retry is disabled while paused, the cooldown has to run out first.
         Chart(state.chart, retryEnabled = state.status !is ConnectionStatus.Paused, onRetry = viewModel::retry)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             TradeButton(stringResource(R.string.action_buy), colors.buy, Modifier.weight(1f)) { onTrade(Side.BUY) }
@@ -106,7 +106,8 @@ private fun Chart(chart: ChartState, retryEnabled: Boolean, onRetry: () -> Unit)
         is ChartState.Data -> Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             CandlestickChart(
                 candles = chart.candles,
-                // Axis labels only: the grid value is a rendering coordinate, floored to the cent for display.
+                // Only for axis labels. The grid value is just a drawing coordinate, we floor it to
+                // the cent to show it.
                 priceLabel = { formatter.price(Price.of(decimal(it.toString()).floorTo(Scales.PRICE))) },
                 timeLabel = { TimeText.axis(it) },
                 contentDescription = stringResource(R.string.chart_description, chart.candles.size),

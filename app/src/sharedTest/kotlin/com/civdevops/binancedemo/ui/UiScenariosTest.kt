@@ -64,7 +64,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Spec §11.3 U3–U14 on the assembled app: real ViewModels, use case and Room (in memory), with a fake
+ * Main user flows on the full app: real ViewModels, use case and Room (in memory), with a fake
  * market feed, connectivity, session and config. Runs on Robolectric and on a device.
  */
 @HiltAndroidTest
@@ -105,7 +105,7 @@ class UiScenariosTest {
         composeRule.onAllNodes(hasTestTag(tag) and hasText(value)).fetchSemanticsNodes().isNotEmpty()
     }
 
-    /** Scrolls to the node first: on a small screen it may be below the fold. */
+    /** Scroll to it first, on a small screen it might be off screen. */
     private fun click(tagName: String) {
         tag(tagName).performScrollTo().performClick()
     }
@@ -121,7 +121,7 @@ class UiScenariosTest {
         composeRule.waitForIdle()
     }
 
-    /** Opens the sheet from Home, types [amount], reviews and confirms; returns at the receipt. */
+    /** Opens the sheet from Home, types [amount], reviews and confirms. Returns on the receipt. */
     private fun trade(sideTag: String, amount: String?, price: String) {
         openTab(R.string.nav_home)
         feed.pushPrice(price)
@@ -171,7 +171,7 @@ class UiScenariosTest {
         closeReceipt()
         feed.pushPrice("70000.00")
 
-        // 0.01666666 BTC × 70,000 = 1,166.6662, floored to 1,166.66; plus $9,000.00 USD.
+        // 0.01666666 BTC × 70,000 = 1,166.6662, floored to 1,166.66, plus $9,000.00 USD.
         waitForTagText(HOME_TOTAL_TAG, "$10,166.66")
     }
 

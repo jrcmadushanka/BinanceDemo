@@ -32,8 +32,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The assembled graph: the injected use case, repositories and clocks work together on the app's
- * database, and the order use case is one shared instance (one mutex, spec §4.3).
+ * Checks the real graph: the use case, repositories and clocks work together on the app database,
+ * and everyone gets the same order use case (so there's only one mutex).
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -56,7 +56,7 @@ class PersistenceWiringTest {
 
     @Inject lateinit var storage: LocalStorage
 
-    /** Startup step 1 opens the database; this test uses the graph without startup, so it opens it. */
+    /** Startup normally opens the database. This test skips startup so we open it ourselves. */
     @Before
     fun inject() {
         hiltRule.inject()

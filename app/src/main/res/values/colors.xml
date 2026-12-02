@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Window and splash background; matches Ink in core/designsystem. -->
+    <!-- Window and splash background, same as Ink in core/designsystem. -->
     <color name="paper_background">#FF0E1116</color>
 </resources>

@@ -17,7 +17,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import com.civdevops.binancedemo.R
 import kotlinx.serialization.Serializable
 
-/** Bottom-navigation tabs (spec §1.2 P1). */
+/** Bottom nav tabs. */
 @Serializable
 data object HomeRoute : NavKey
 
@@ -30,7 +30,7 @@ data object PortfolioRoute : NavKey
 @Serializable
 data object HistoryRoute : NavKey
 
-/** Reached from the top bar. */
+/** Opened from the top bar. */
 @Serializable
 data object SettingsRoute : NavKey
 
@@ -51,8 +51,8 @@ val TOP_LEVEL = listOf(
 )
 
 /**
- * One back stack per tab, kept across configuration changes and process death (Navigation 3
- * "multiple back stacks" recipe). The user always exits through Home ("exit through home").
+ * One back stack per tab, kept across config changes and process death (based on the Navigation 3
+ * multiple back stacks sample). Back always exits through Home.
  */
 class NavigationState(
     val startRoute: NavKey,

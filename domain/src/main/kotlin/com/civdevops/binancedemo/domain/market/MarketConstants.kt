@@ -3,8 +3,8 @@
 package com.civdevops.binancedemo.domain.market
 
 /*
- * Internal market constants (spec §6.11). These are engineering decisions, not Remote Config:
- * timeouts, retries and rate-limit values never change at runtime (spec §3 #11).
+ * Market constants. These are hardcoded on purpose and not in Remote Config, timeouts and rate
+ * limit values shouldn't change at runtime.
  */
 
 const val BINANCE_STARTUP_CHECK_TIMEOUT_MS = 3_000L
@@ -29,14 +29,14 @@ const val BINANCE_CHART_MAX_CACHED_CANDLES = 1_000
 const val MARKET_UI_UPDATE_INTERVAL_MS = 250L
 const val PRICE_CHANGE_WARN_PERCENT = 0.5
 
-/** Binance's default REQUEST_WEIGHT limit per minute when exchangeInfo has not been read yet (spec §7.4). */
+/** Binance's default REQUEST_WEIGHT per minute, used until we've read exchangeInfo. */
 const val BINANCE_DEFAULT_WEIGHT_LIMIT_PER_MINUTE = 6_000
 
 /**
- * Upper bound for a cooldown that keeps doubling after failed probes (spec §7.4 says "double", with
- * no limit). Without a cap, a few failures would pause market data for days.
+ * Max cooldown. The cooldown doubles after every failed probe, so without a cap a few failures
+ * could pause market data for days.
  */
 const val BINANCE_MAX_COOLDOWN_MS = 24L * 60L * 60L * 1_000L
 
-/** Length of the WebSocket attempt-budget window (spec §7.4: attempts per 5 minutes). */
+/** Window for counting WebSocket connect attempts (5 minutes). */
 const val BINANCE_WS_ATTEMPT_WINDOW_MS = 5L * 60L * 1_000L

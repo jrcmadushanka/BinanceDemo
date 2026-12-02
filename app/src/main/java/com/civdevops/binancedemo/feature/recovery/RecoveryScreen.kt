@@ -33,15 +33,15 @@ import com.civdevops.binancedemo.domain.startup.RecoveryReason
 const val RECOVERY_INPUT_TAG = "recovery_input"
 const val RECOVERY_CONFIRM_TAG = "recovery_confirm"
 
-/** The word the user types to confirm "Start fresh". */
+/** What the user has to type to confirm "Start fresh". */
 const val START_FRESH_WORD = "START FRESH"
 
-/** True only for the exact confirmation word (surrounding spaces are ignored). */
+/** Only true for the exact word (spaces around it are ignored). */
 fun isStartFreshConfirmed(typed: String): Boolean = typed.trim() == START_FRESH_WORD
 
 /**
- * The local portfolio cannot be opened (spec §6.12). Nothing is deleted until the user types the
- * confirmation word and taps Start fresh: the app never resets a balance silently.
+ * Shown when the local portfolio can't be opened. Nothing gets deleted until the user types the
+ * word and taps Start fresh, we never reset a balance behind their back.
  */
 @Composable
 fun RecoveryScreen(reason: RecoveryReason, working: Boolean, onStartFresh: () -> Unit) {

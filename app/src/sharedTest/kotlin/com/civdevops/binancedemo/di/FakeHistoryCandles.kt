@@ -8,8 +8,9 @@ import com.civdevops.binancedemo.domain.portfolio.HistoryCandles
 import com.civdevops.binancedemo.domain.portfolio.HistoryRange
 
 /**
- * Scripted portfolio-history klines. By default one closed candle at [close] covering the range
- * start; [empty] makes it answer with nothing cached. Records every range asked for.
+ * Scripted klines for the portfolio history. By default it returns one closed candle at [close]
+ * that covers the start of the range. [empty] makes it return nothing. Keeps track of every range
+ * requested.
  */
 class FakeHistoryCandles : HistoryCandleSource {
     @Volatile var close: String = "50000.00"

@@ -14,10 +14,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 
 /**
- * Firebase Auth (spec §6.2). A thin adapter: error mapping and the profile type live in
- * [FirebaseAuthErrors]. Bound only when the build has a google-services.json (spec §9.6).
+ * Firebase Auth. Kept thin on purpose, error mapping and profile type are in [FirebaseAuthErrors].
+ * Only bound when the build has a google-services.json.
  */
-@Suppress("TooManyFunctions") // one function per AuthRepository call, plus private helpers
+@Suppress("TooManyFunctions") // one function per AuthRepository call plus some private helpers
 class FirebaseAuthRepository(private val context: Context) : AuthRepository {
 
     private val auth: FirebaseAuth get() = FirebaseAuth.getInstance()
@@ -49,7 +49,7 @@ class FirebaseAuthRepository(private val context: Context) : AuthRepository {
 
     override suspend fun signOut() {
         auth.signOut()
-        // Also clear Credential Manager's state, so the next Google sign-in offers every account.
+        // Clear Credential Manager too, so next time Google sign in shows all accounts again.
         runCatchingAuth { CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest()) }
     }
 

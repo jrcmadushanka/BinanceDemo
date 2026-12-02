@@ -11,15 +11,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * The complete feature-flag set (spec §6.11), with the documented defaults. Remote Config (Phase 5)
- * only changes these values; it never changes accounting, security or rate-limit rules (spec §3 #11).
+ * All the feature flags with their default values. Remote Config can change these values, but it
+ * should never touch the accounting, security or rate limit logic.
  */
 data class AppConfig(
     val pingBinanceOnStart: Boolean = true,
     val allowDemoUsers: Boolean = true,
     val allowEmailLogin: Boolean = true,
     val allowGoogleLogin: Boolean = true,
-    /** Applied only when a profile is created, then stored on it (spec §3 #11). */
+    /** Only used when a profile is created. After that the profile keeps its own value. */
     val initialDemoCredit: Usd = DEFAULT_CREDIT,
     val enableTrading: Boolean = true,
     val enablePortfolioReset: Boolean = true,
@@ -33,8 +33,8 @@ data class AppConfig(
         internal val MAX_CREDIT: Decimal = decimal("1000000")
 
         /**
-         * `INITIAL_DEMO_CREDIT_USD` clamped to 100–1,000,000 and floored to the cent. A missing or
-         * negative value is invalid and falls back to the default.
+         * Keeps the credit between 100 and 1,000,000 and drops anything below a cent. Missing or
+         * negative values go back to the default.
          */
         fun clampCredit(value: Decimal?): Usd {
             if (value == null || value.isNegative) return DEFAULT_CREDIT
@@ -48,12 +48,14 @@ data class AppConfig(
     }
 }
 
-/** Typed app configuration as a flow (spec §6.11). */
 interface ConfigRepository {
     val config: StateFlow<AppConfig>
 }
 
-/** Fixed values: the built-in defaults, or a test's config. Apps bind [RemoteConfigRepository]. */
+/**
+ * Config that never changes. Used for defaults and tests, the real app uses
+ * [RemoteConfigRepository].
+ */
 class StaticConfigRepository(config: AppConfig = AppConfig()) : ConfigRepository {
     private val state = MutableStateFlow(config)
     override val config: StateFlow<AppConfig> = state.asStateFlow()
@@ -67,10 +69,9 @@ enum class LoginOption { DEMO, EMAIL, GOOGLE }
 
 object LoginOptions {
     /**
-     * The sign-in options to show (spec §6.2): a provider is hidden when its flag is off or the build
-     * cannot offer it ([emailAvailable]: Firebase config present; [googleAvailable]: Firebase plus a
-     * Google web client id). If nothing is left, the demo is shown anyway, so a bad remote config can
-     * never lock users out.
+     * Which sign in options to show. An option is hidden if its flag is off or the build can't
+     * support it (email needs Firebase, Google needs Firebase and a web client id). If everything
+     * ends up hidden we still show the demo option so a bad remote config can't lock people out.
      */
     fun visible(config: AppConfig, emailAvailable: Boolean, googleAvailable: Boolean): Set<LoginOption> {
         val options = buildSet {

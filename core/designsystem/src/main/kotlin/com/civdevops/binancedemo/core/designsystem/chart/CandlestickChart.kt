@@ -28,9 +28,9 @@ import com.civdevops.binancedemo.domain.market.Candle
 const val CANDLESTICK_CHART_TAG = "candlestick_chart"
 
 /**
- * Candlesticks on a Compose Canvas (spec §6.5): green/red bodies with wicks, an auto-scaled y-axis
- * with price grid labels, a last-price line and time labels. It only redraws when [candles] changes
- * (a new list arrives about every 2 s from the kline stream), never on each price tick.
+ * Candlestick chart drawn on a Compose Canvas: green/red bodies with wicks, auto scaled y axis with
+ * price labels, a last price line and time labels. Only redraws when [candles] changes (about every
+ * 2 s from the kline stream), not on every price tick.
  */
 @Composable
 fun CandlestickChart(
@@ -132,7 +132,7 @@ private fun DrawScope.drawTimeLabels(
     }
 }
 
-/** A small line of closing prices (Home market card, spec §6.4). */
+/** Small line of closing prices for the Home market card. */
 @Composable
 fun Sparkline(closes: List<Double>, color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier) {

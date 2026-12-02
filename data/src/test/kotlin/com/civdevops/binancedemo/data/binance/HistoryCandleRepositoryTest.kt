@@ -12,7 +12,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Spec §6.13 integration cases for the history klines: cache hit, tail refetch, rate limit. */
+/** History klines: cache hit, fetching only the tail, and rate limiting. */
 class HistoryCandleRepositoryTest {
 
     private val hour = CandleInterval.ONE_HOUR.millis
@@ -146,7 +146,7 @@ class HistoryCandleRepositoryTest {
     }
 
     private companion object {
-        /** A whole day in UTC, so every interval is aligned. */
+        /** Start of a UTC day, so every interval lines up. */
         const val T0 = 1_764_460_800_000L
         const val MINUTE = 60_000L
     }

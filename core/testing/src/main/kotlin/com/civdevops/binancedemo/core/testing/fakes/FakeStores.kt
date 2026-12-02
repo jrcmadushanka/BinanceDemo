@@ -16,8 +16,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 
 /**
- * A portfolio view over [InMemoryTradeStore]; new profiles get their sealed seed wallet, like Room. It is
- * also the [LedgerReader] for the integrity check.
+ * Portfolio on top of [InMemoryTradeStore]. New profiles get a sealed starting wallet like Room
+ * does. It's also the [LedgerReader] for the integrity check.
  */
 class InMemoryPortfolio(
     val store: InMemoryTradeStore = InMemoryTradeStore(),
@@ -43,7 +43,7 @@ class InMemoryPortfolio(
     }
 }
 
-/** [promptShown] defaults to true so the notification dialog does not cover other UI scenarios. */
+/** [promptShown] is true by default so the notification dialog doesn't cover the other UI tests. */
 class InMemoryUiSettings(initial: ThemeMode = ThemeMode.DARK, promptShown: Boolean = true) : UiSettingsStore {
     override val themeMode = MutableStateFlow(initial)
 

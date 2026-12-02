@@ -9,7 +9,7 @@ import org.junit.Test
 
 class BackoffPolicyTest {
 
-    /** Returns `from + (until - from) × fraction`: 0.0 pins the lower jitter bound, 1.0 the upper. */
+    /** Always returns `from + (until - from) × fraction`, so 0.0 gives the lowest jitter and 1.0 the highest. */
     private class PinnedRandom(private val fraction: Double) : Random() {
         override fun nextBits(bitCount: Int): Int = 0
 

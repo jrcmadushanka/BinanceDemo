@@ -3,11 +3,11 @@ package com.civdevops.binancedemo.data.binance.transport
 import com.civdevops.binancedemo.data.binance.BinanceRequest
 
 /*
- * Network seams for the Binance code. The gateway, the stream manager and the parsers only see these
- * types; the Retrofit (REST) and OkHttp (WebSocket) adapters in `data/binance/okhttp` implement them.
+ * Network interfaces for the Binance code. The gateway, stream manager and parsers only use these,
+ * the Retrofit (REST) and OkHttp (WebSocket) classes in `data/binance/okhttp` implement them.
  */
 
-/** A received HTTP response. Header lookup ignores case. */
+/** An HTTP response. Header lookup is case insensitive. */
 class HttpResponse(val code: Int, headers: Map<String, String>, val body: String) {
     private val headers: Map<String, String> = headers.mapKeys { it.key.lowercase() }
 
@@ -21,45 +21,45 @@ class HttpResponse(val code: Int, headers: Map<String, String>, val body: String
     }
 }
 
-/** Why a request never produced an HTTP response. */
+/** Why we didn't get any HTTP response. */
 sealed class TransportFailure(message: String, cause: Throwable? = null) : Exception(message, cause) {
-    /** DNS failure, refused or timed-out connect, no route. The only kind that may switch hosts (spec §7.1). */
+    /** DNS failure, connection refused or timed out, no route. The only case where we switch hosts. */
     class Unreachable(message: String, cause: Throwable? = null) : TransportFailure(message, cause)
 
-    /** Connected, but the response did not arrive in time. Transient. */
+    /** Connected but the response took too long. Temporary. */
     class Timeout(message: String, cause: Throwable? = null) : TransportFailure(message, cause)
 
-    /** TLS handshake or certificate failure. Never retried over another path (spec §7.4). */
+    /** TLS handshake or certificate problem. Never retried another way. */
     class Tls(message: String, cause: Throwable? = null) : TransportFailure(message, cause)
 
-    /** Any other I/O failure, e.g. a reset connection. Transient. */
+    /** Any other I/O error, like a connection reset. Temporary. */
     class Io(message: String, cause: Throwable? = null) : TransportFailure(message, cause)
 }
 
-/** HTTPS GET only: the gateway never sends anything else (spec §7.2). */
+/** HTTPS GET only, the gateway doesn't send anything else. */
 interface HttpTransport {
     /**
-     * Sends [request] to the REST host [baseUrl] (e.g. `https://data-api.binance.vision`). Returns any
-     * HTTP status as a response; throws [TransportFailure] when there is none.
+     * Sends [request] to [baseUrl] (e.g. `https://data-api.binance.vision`). Any HTTP status comes
+     * back as a response, [TransportFailure] is thrown only when there's no response at all.
      */
     suspend fun execute(baseUrl: String, request: BinanceRequest): HttpResponse
 }
 
-/** Callbacks of one socket. They may arrive on any thread. */
+/** Socket callbacks. Can come in on any thread. */
 interface SocketListener {
     fun onOpen()
 
     fun onMessage(text: String)
 
-    /** The socket ended. [failure] is null for a normal close; [httpStatus] is set when the handshake was refused. */
+    /** Socket closed. [failure] is null for a normal close, [httpStatus] is set if the handshake was refused. */
     fun onClosed(failure: TransportFailure?, httpStatus: Int?, retryAfter: String?)
 }
 
 interface SocketHandle {
-    /** Starts a normal close handshake. */
+    /** Normal close. */
     fun close()
 
-    /** Drops the connection at once (dead or stalled socket). */
+    /** Kills the connection right away (for dead or stuck sockets). */
     fun cancel()
 }
 

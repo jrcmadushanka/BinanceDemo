@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Backup and device-transfer rules for API 31+ (spec §9.3). Device-to-device transfer still runs on
-  API 31+ even when allowBackup is false, so it is excluded here explicitly. Keystore keys cannot follow
-  a transfer, so transferred wallet data could never be decrypted or verified anyway.
+  Backup and device transfer rules for API 31+. Device to device transfer still happens on API 31+
+  even with allowBackup false, so we exclude it here. Keystore keys don't move with a transfer, so
+  the wallet data couldn't be decrypted or verified on the new phone anyway.
 -->
 <data-extraction-rules>
     <cloud-backup>

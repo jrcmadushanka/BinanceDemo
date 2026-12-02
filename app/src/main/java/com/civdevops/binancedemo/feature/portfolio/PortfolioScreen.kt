@@ -76,7 +76,7 @@ fun PortfolioScreen(viewModel: PortfolioViewModel = hiltViewModel()) {
             }
         }
         PortfolioHistorySection()
-        // Allocation bar: USD vs BTC by value (spec §6.7), with a text description for TalkBack.
+        // Allocation bar (USD vs BTC by value) with a text description for TalkBack.
         val usdShare = summary.usdShare.toFloat().coerceIn(0f, 1f)
         Text(stringResource(R.string.allocation), style = MaterialTheme.typography.titleMedium)
         val description = stringResource(
@@ -128,7 +128,7 @@ fun PortfolioScreen(viewModel: PortfolioViewModel = hiltViewModel()) {
     }
 }
 
-/** The typed confirmation for a reset (spec §6.7), shown in place rather than in a dialog window. */
+/** Reset confirmation where you type the word. Shown inline, not in a dialog window. */
 @Composable
 private fun ResetConfirmation(
     dialog: ResetDialog,

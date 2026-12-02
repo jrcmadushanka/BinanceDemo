@@ -27,15 +27,16 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 
 /**
- * Runs [block] in one IMMEDIATE write transaction. If it throws, everything it wrote is rolled back
- * and the exception propagates. Uses the Room 3–ready connection API rather than `withTransaction`.
+ * Runs [block] in one IMMEDIATE write transaction. If it throws everything is rolled back and the
+ * exception is rethrown. Uses the newer connection API instead of `withTransaction` so it's ready
+ * for Room 3.
  */
 internal suspend fun <R> BinanceDemoDatabase.writeTransaction(block: suspend () -> R): R =
     useWriterConnection { transactor -> transactor.immediateTransaction { block() } }
 
 /**
- * Where a store gets its database: [DatabaseHolder] in the app (it waits until startup has opened the
- * encrypted file), or an already-open database in tests.
+ * Where a store gets its database from: [DatabaseHolder] in the app (waits for startup to open the
+ * encrypted file) or an already open database in tests.
  */
 fun interface DatabaseSource {
     suspend fun get(): BinanceDemoDatabase
@@ -45,11 +46,11 @@ fun interface DatabaseSource {
     }
 }
 
-/** A flow over the database once it is open. */
+/** Flow that starts once the database is open. */
 private fun <T> DatabaseSource.observe(block: (BinanceDemoDatabase) -> Flow<T>): Flow<T> =
     flow { emitAll(block(get())) }
 
-/** The order path's storage (spec §8.3). No network access here (spec §3 #8). */
+/** Storage for placing orders. No network in here. */
 class RoomTradeStore(private val source: DatabaseSource, private val wallClock: WallClock) : TradeStore {
 
     constructor(db: BinanceDemoDatabase, wallClock: WallClock) : this(DatabaseSource.of(db), wallClock)
@@ -83,7 +84,7 @@ class RoomTradeStore(private val source: DatabaseSource, private val wallClock: 
     }
 }
 
-/** Seeds each new profile's wallet with its seal (spec §9.4), creating the profile's MAC key if needed. */
+/** Seeds the wallet for each new profile with its seal, and creates the MAC key if needed. */
 class RoomProfileRepository(
     private val source: DatabaseSource,
     private val wallClock: WallClock,
@@ -115,8 +116,8 @@ class RoomProfileRepository(
 }
 
 /**
- * The portfolio read side and the reset. A reset re-seals the fresh wallet and creates a new MAC key if
- * the old one was lost: the explicit way out of IntegrityLocked (spec §9.4).
+ * Portfolio reads and the reset. A reset seals the new wallet again and makes a new MAC key if the
+ * old one was lost, which is how the user gets out of IntegrityLocked.
  */
 class RoomPortfolioRepository(
     private val source: DatabaseSource,
@@ -164,7 +165,7 @@ class RoomPortfolioRepository(
     }
 }
 
-/** Reads a whole ledger for the integrity check, in one read transaction so it is a consistent snapshot. */
+/** Reads the whole ledger for the integrity check in one read transaction, so we get a consistent snapshot. */
 class RoomLedgerReader(private val source: DatabaseSource) : LedgerReader {
     override suspend fun load(profileId: String): LedgerSnapshot? {
         val db = source.get()

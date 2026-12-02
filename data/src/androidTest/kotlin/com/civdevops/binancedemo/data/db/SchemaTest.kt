@@ -8,8 +8,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Spec §11.2 persistence 9: the migration harness is in place. The exported v1 schema must match
- * the entities Room generates; v2 adds a `runMigrationsAndValidate(NAME, 2, true, MIGRATION_1_2)`.
+ * Makes sure the migration setup works. The exported v1 schema has to match what Room generates
+ * from the entities. When v2 comes, add a `runMigrationsAndValidate(NAME, 2, true, MIGRATION_1_2)`
+ * test.
  */
 @RunWith(AndroidJUnit4::class)
 class SchemaTest {

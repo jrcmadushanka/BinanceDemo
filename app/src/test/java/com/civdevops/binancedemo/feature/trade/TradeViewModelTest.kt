@@ -35,7 +35,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** Spec §6.6 and §11.1 Trade ViewModel. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TradeViewModelTest {
 

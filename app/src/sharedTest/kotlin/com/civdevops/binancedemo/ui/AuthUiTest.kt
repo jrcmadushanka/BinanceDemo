@@ -51,8 +51,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Spec §11.3 U2 (login options by flag), U15 (email form validation and errors) and §1.2 P13 (profile
- * isolation), with Firebase replaced by [FakeAuthRepository]. Runs on Robolectric and on a device.
+ * Login options per flag, email form validation and errors, and profile isolation. Firebase is
+ * replaced by [FakeAuthRepository]. Runs on Robolectric and on a device.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)

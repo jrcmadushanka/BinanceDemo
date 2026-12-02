@@ -1,8 +1,8 @@
 package com.civdevops.binancedemo.domain.trading
 
 /**
- * Places a market order (spec §8.3). [quote] is the price captured once when the user confirmed;
- * implementations must never re-read it. [clientOrderId] makes a repeated call idempotent.
+ * Input for a market order. [quote] is the price taken once when the user tapped confirm and must
+ * not be read again. [clientOrderId] makes repeated calls safe.
  */
 data class PlaceOrderCommand(
     val profileId: String,
@@ -12,8 +12,8 @@ data class PlaceOrderCommand(
 )
 
 /**
- * The only way a wallet changes (spec §3 #5): it checks the trade gates, runs [TradingEngine] and
- * writes the wallet, the trade and the seal in one transaction. It makes no network call (§3 #8).
+ * The only way a wallet can change. Checks the trade rules, runs [TradingEngine] and writes the
+ * wallet, trade and seal in one transaction. Never calls the network.
  */
 fun interface PlaceMarketOrder {
     suspend operator fun invoke(command: PlaceOrderCommand): OrderResult

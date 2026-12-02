@@ -22,7 +22,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** Spec §7.4 and §11.2 persistence 5: the cooldown and the clock sync survive a restart. */
+/** Cooldown and clock sync should survive a restart. */
 class MarketStateStoresTest {
 
     @get:Rule
@@ -30,12 +30,13 @@ class MarketStateStoresTest {
 
     private val scopes = mutableListOf<CoroutineScope>()
 
-    /** A fresh DataStore on the same file, like a new process. The previous one is shut down first. */
+    /** New DataStore on the same file, like a new process. The old one gets shut down first. */
     private fun openStore(): DataStore<Preferences> {
         scopes.forEach { it.cancel() }
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
-        // OkioStorage replaces the file atomically on every host. The Android FileStorage used in
-        // production renames with File.renameTo, which fails over an existing file on a Windows host.
+        // OkioStorage replaces the file atomically on any OS. The Android FileStorage used in the
+        // app renames with File.renameTo, which fails on Windows when the target file already
+        // exists.
         val storage = OkioStorage(FileSystem.SYSTEM, PreferencesSerializer) {
             File(folder.root, "market_state.preferences_pb").absolutePath.toPath()
         }

@@ -1,8 +1,8 @@
 package com.civdevops.binancedemo.domain.market.ratelimit
 
 /**
- * Persists the rate-limit cooldown (spec §7.4) so a restart, logout or profile switch never clears
- * it. Saving null clears it (the gateway is Open).
+ * Saves the rate limit cooldown so restarting, logging out or switching profile doesn't reset it.
+ * Saving null clears it.
  */
 interface CooldownStore {
     suspend fun load(): PersistedCooldown?

@@ -8,24 +8,24 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /**
- * Pixel geometry for the candlestick chart (spec §6.5). Prices become doubles here only to place
- * pixels; nothing computed here is ever used as money.
+ * Pixel math for the candlestick chart. Prices are turned into doubles here only to place pixels,
+ * nothing from here is ever used as money.
  */
 data class ChartFrame(val minPrice: Double, val maxPrice: Double) {
     val span: Double get() = maxPrice - minPrice
 
-    /** Y in pixels for [price], with the top of a [height]-pixel plot at 0. */
+    /** Y position for [price], with 0 at the top of a [height] pixel plot. */
     fun y(price: Double, height: Float): Float = ((maxPrice - price) / span * height).toFloat()
 }
 
 object ChartGeometry {
 
-    /** The newest [maxCount] candles, oldest first. */
+    /** Newest [maxCount] candles, oldest first. */
     fun visible(candles: List<Candle>, maxCount: Int): List<Candle> = candles.takeLast(maxCount)
 
     /**
-     * The y-range: lowest low to highest high, padded by [paddingFraction] of the span on each side.
-     * A flat series gets a range of ±0.5 % around its price so it still draws.
+     * Y range from the lowest low to the highest high, with [paddingFraction] of the span added on
+     * each side. A flat series gets ±0.5% around its price so there's still something to draw.
      */
     fun frame(candles: List<Candle>, paddingFraction: Double = DEFAULT_PADDING): ChartFrame? {
         if (candles.isEmpty()) return null
@@ -36,7 +36,7 @@ object ChartGeometry {
         return ChartFrame(low - pad, high + pad)
     }
 
-    /** Grid prices at a "nice" step (1, 2 or 5 × 10^n) inside [frame], about [target] of them. */
+    /** Grid prices on a "nice" step (1, 2 or 5 × 10^n) inside [frame], roughly [target] of them. */
     fun gridLevels(frame: ChartFrame, target: Int = DEFAULT_GRID_LINES): List<Double> {
         val step = niceStep(frame.span / target)
         val first = ceil(frame.minPrice / step) * step

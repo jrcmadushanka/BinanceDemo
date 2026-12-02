@@ -36,10 +36,10 @@ const val HISTORY_CHANGE_TAG = "history_change"
 const val HISTORY_CHART_EMPTY_TAG = "history_chart_empty"
 const val HISTORY_RETRY_TAG = "history_retry"
 
-/** One chip per range, e.g. `history_range_WEEK`. */
+/** Test tag for each range chip, e.g. `history_range_WEEK`. */
 fun historyRangeTag(range: HistoryRange) = "history_range_${range.name}"
 
-/** The portfolio value chart above the wallets (spec §6.13). Hidden when the flag is off. */
+/** Portfolio value chart shown above the wallets. Hidden when the flag is off. */
 @Composable
 fun PortfolioHistorySection(viewModel: PortfolioHistoryViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -70,7 +70,7 @@ fun PortfolioHistorySection(viewModel: PortfolioHistoryViewModel = hiltViewModel
 }
 
 @Composable
-private fun HistoryHeader(state: HistoryUiState) {
+private fun HistoryHeader(state: PortfolioHistoryUiState) {
     val formatter = LocalMoneyFormatter.current
     val colors = LocalTradeColors.current
     val scrubbed = state.selected?.let(state.points::getOrNull)
@@ -84,7 +84,7 @@ private fun HistoryHeader(state: HistoryUiState) {
     val change = state.change ?: return
     val color = if (change.isUp) colors.buy else colors.sell
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        // Direction is shown by the arrow and the sign, not by colour alone.
+        // Arrow and sign show the direction too, so it doesn't rely only on colour.
         Icon(
             painterResource(if (change.isUp) DsR.drawable.ic_arrow_up else DsR.drawable.ic_arrow_down),
             contentDescription = stringResource(
@@ -115,7 +115,7 @@ private fun HistoryHeader(state: HistoryUiState) {
 }
 
 @Composable
-private fun HistoryChart(state: HistoryUiState, onScrub: (Int?) -> Unit) {
+private fun HistoryChart(state: PortfolioHistoryUiState, onScrub: (Int?) -> Unit) {
     val formatter = LocalMoneyFormatter.current
     val colors = LocalTradeColors.current
     val points = remember(state.points) { state.points.map { LinePoint(it.time, it.value.value.toDouble()) } }

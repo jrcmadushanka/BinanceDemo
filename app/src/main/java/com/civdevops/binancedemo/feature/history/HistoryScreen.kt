@@ -33,7 +33,7 @@ import java.time.format.FormatStyle
 
 const val HISTORY_EMPTY_TAG = "history_empty"
 
-/** The ledger, newest first, with sticky date headers and an All/Buy/Sell filter (spec §6.8). */
+/** All trades, newest first, with sticky date headers and an All/Buy/Sell filter. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HistoryScreen(onTradeClick: (String) -> Unit, viewModel: HistoryViewModel = hiltViewModel()) {
@@ -84,7 +84,7 @@ fun HistoryScreen(onTradeClick: (String) -> Unit, viewModel: HistoryViewModel = 
     }
 }
 
-/** The full receipt of one trade (spec §6.8). Integrity status arrives with sealing in Phase 6. */
+/** Full receipt for one trade. */
 @Composable
 fun TradeDetailScreen(tradeId: String, viewModel: HistoryViewModel = hiltViewModel()) {
     LaunchedEffect(tradeId) { viewModel.selectId(tradeId) }
@@ -131,5 +131,5 @@ private fun Detail(label: String, value: String) {
     }
 }
 
-/** How much of the trade MAC the detail screen shows (spec §9.4); the full value adds nothing for a user. */
+/** How many characters of the trade MAC to show. The full value doesn't mean anything to a user. */
 private const val MAC_PREVIEW_CHARS = 12

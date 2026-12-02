@@ -8,9 +8,9 @@ import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
 
 /**
- * Optional Firebase (spec §9.6). The google-services and Crashlytics plugins are applied only when
- * `app/google-services.json` exists, so a clean clone builds and runs in demo-only mode.
- * Exposes `BuildConfig.FIREBASE_ENABLED` for the Hilt bindings that pick Firebase or NoOp adapters.
+ * Firebase is optional. The google-services and Crashlytics plugins are only applied when
+ * `app/google-services.json` exists, so a fresh clone still builds and runs in demo mode. Adds
+ * `BuildConfig.FIREBASE_ENABLED` so Hilt can pick the Firebase or no-op adapters.
  */
 class FirebaseConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {

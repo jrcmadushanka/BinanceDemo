@@ -11,8 +11,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Spec §11.1 TradingEngine table. Expected values were worked out by hand with Python's decimal
- * module (floor/ceiling quantize), not with the code under test.
+ * Expected values were worked out by hand with Python's decimal module (floor/ceiling quantize),
+ * not with the code we're testing.
  */
 class TradingEngineTest {
 
@@ -46,7 +46,7 @@ class TradingEngineTest {
     private fun OrderResult.rejection(): OrderError =
         (this as? OrderResult.Rejected)?.error ?: throw AssertionError("expected a rejection, got $this")
 
-    // --- Buys ---
+    // buys
 
     @Test
     fun buy1000_at65210_45_qtyRoundedDown_costRoundedUp() {
@@ -64,7 +64,7 @@ class TradingEngineTest {
 
     @Test
     fun buy_roundingBoundary_costRoundsUpToTheSpend_neverAbove() {
-        // Raw cost 250.5497991484 rounds up to exactly the 250.55 spend; it can never exceed it.
+        // Raw cost 250.5497991484 rounds up to exactly 250.55, so it never goes over the spend.
         val fill = execute(wallet = wallet(usd = "250.55"), quote = quote("64000.01"), request = buy("250.55")).filled()
         assertEquals(Btc.parse("0.00391484"), fill.qty)
         assertEquals(Usd.parse("250.55"), fill.notional)
@@ -104,7 +104,7 @@ class TradingEngineTest {
 
     @Test
     fun buy_costRoundingBelowOneDollar_isBelowMinimum() {
-        // qty = 0.00000066 at 1,500,000.00 costs 0.99: under the $1.00 minimum notional.
+        // qty = 0.00000066 at 1,500,000.00 costs 0.99, which is under the $1.00 minimum.
         assertEquals(OrderError.BelowMinimum, execute(quote = quote("1500000.00"), request = buy("1.00")).rejection())
     }
 
@@ -118,7 +118,7 @@ class TradingEngineTest {
         assertEquals(OrderError.InsufficientUsd, execute(wallet = w, request = buy("1234.57")).rejection())
     }
 
-    // --- Sells ---
+    // sells
 
     @Test
     fun sellPart_proceedsRoundedDown() {
@@ -162,7 +162,7 @@ class TradingEngineTest {
         assertEquals(OrderError.BelowMinimum, execute(wallet = w, request = sell("0.00001533")).rejection())
     }
 
-    // --- Quote freshness and validity ---
+    // quote freshness
 
     @Test
     fun quoteExactlyAtTheStaleTimeout_isStillFresh() {
@@ -195,7 +195,7 @@ class TradingEngineTest {
         assertEquals(OrderError.InvalidAmount, execute(quote = quote("-1.00"), request = buy("100")).rejection())
     }
 
-    // --- Gates (spec §3 #7): first failing gate wins, before any amount check ---
+    // gates: the first one that fails wins, before we even look at the amount
 
     @Test
     fun tradingDisabled_winsOverEveryOtherProblem() {
@@ -224,7 +224,7 @@ class TradingEngineTest {
         assertEquals(OrderError.IntegrityLocked, result.rejection())
     }
 
-    // --- Wallet invariant ---
+    // wallet can't go negative
 
     @Test(expected = IllegalArgumentException::class)
     fun wallet_rejectsNegativeUsd() {
@@ -236,7 +236,7 @@ class TradingEngineTest {
         wallet(btc = "-0.00000001")
     }
 
-    // --- Ledger replay ---
+    // ledger replay
 
     @Test
     fun ledgerReplay_matchesTheWalletAfterBuyThenSell() {

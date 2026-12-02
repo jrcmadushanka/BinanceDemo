@@ -14,7 +14,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Spec §9.2: allowlist before any byte is sent, no redirects. */
+/** Allowlist is checked before anything is sent, and redirects aren't followed. */
 class NetworkHardeningTest {
 
     private val server = FakeBinanceServer()

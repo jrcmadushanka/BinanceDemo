@@ -27,7 +27,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
-/** Spec §6.10: channels, lock-screen privacy, explicit immutable taps, permission respected. */
+/** Channels, lock screen privacy, explicit immutable tap intents, and the permission is respected. */
 @RunWith(RobolectricTestRunner::class)
 class NotificationPosterTest {
 

@@ -8,16 +8,15 @@ import com.civdevops.binancedemo.domain.money.Usd
 enum class Side { BUY, SELL }
 
 /**
- * The execution price, captured once when the user confirms (spec §3 #6). The ledger stores the same
- * quote.
+ * Price for the trade, taken once when the user confirms. The ledger stores the same quote.
  *
- * @param aggTradeId Binance aggregate trade id (`a`), monotonic per symbol.
- * @param tradeTime Binance trade time (`T`), epoch ms on the server clock.
- * @param receivedElapsed when the app received it, on the monotonic clock (for staleness).
+ * @param aggTradeId Binance aggregate trade id (`a`), always increasing per symbol. @param
+ * tradeTime Binance trade time (`T`), epoch ms on the server clock. @param receivedElapsed when we
+ * got it, on the monotonic clock (used for staleness).
  */
 data class Quote(val price: Price, val aggTradeId: Long, val tradeTime: Long, val receivedElapsed: Long)
 
-/** A profile's balances. Never negative (spec §3 #4). [version] increments on every change. */
+/** Balances for a profile, never negative. [version] goes up on every change. */
 data class Wallet(val profileId: String, val usd: Usd, val btc: Btc, val version: Long) {
     init {
         require(!usd.isNegative) { "USD balance must not be negative" }
@@ -25,21 +24,21 @@ data class Wallet(val profileId: String, val usd: Usd, val btc: Btc, val version
     }
 }
 
-/** A market order. Buy is a USD amount to spend; sell is a BTC quantity (spec §6.6). */
+/** A market order. Buy is a USD amount to spend, sell is a BTC quantity. */
 sealed interface OrderRequest {
     data class Buy(val spend: Usd) : OrderRequest
 
     data class Sell(val qty: Btc) : OrderRequest
 }
 
-/** The movement one executed trade applies to a wallet. Used to replay the ledger (spec §9.4). */
+/** How one trade changes a wallet. Used to replay the ledger. */
 interface LedgerEntry {
     val side: Side
     val qty: Btc
     val notional: Usd
 }
 
-/** An executed order. [notional] is the USD paid (buy) or received (sell). */
+/** A filled order. [notional] is the USD paid (buy) or received (sell). */
 data class Fill(
     override val side: Side,
     val price: Price,
@@ -49,7 +48,7 @@ data class Fill(
     val quote: Quote,
 ) : LedgerEntry
 
-/** Why an order was refused (spec §8.1). The UI maps each one to a message. */
+/** Why an order was rejected. The UI turns each one into a message. */
 sealed interface OrderError {
     data object StaleQuote : OrderError
     data object NoQuote : OrderError
@@ -61,7 +60,7 @@ sealed interface OrderError {
     data object MarketHalted : OrderError
     data object IntegrityLocked : OrderError
 
-    /** No signed-in profile, or its wallet does not exist (spec §3 #7, first gate). */
+    /** Nobody signed in, or the wallet is missing. This is checked first. */
     data object NoProfile : OrderError
     data object Persistence : OrderError
 }
@@ -73,8 +72,8 @@ sealed interface OrderResult {
 }
 
 /**
- * Trade gates evaluated by the engine (spec §3 #7). The caller (the `PlaceMarketOrder` use case) is
- * responsible for "a profile is signed in" and for loading the wallet inside the DB transaction.
+ * Trade checks the engine runs. The use case itself handles "someone is signed in" and loading the
+ * wallet inside the DB transaction.
  */
 data class TradingRules(
     val tradingEnabled: Boolean = true,
@@ -83,5 +82,5 @@ data class TradingRules(
     val staleTimeoutMs: Long = BINANCE_PRICE_STALE_TIMEOUT_MS,
 )
 
-/** Minimum order value, $1.00 (spec §3 #4). */
+/** Smallest order allowed, $1.00. */
 val MIN_NOTIONAL: Usd = Usd.parse("1.00")

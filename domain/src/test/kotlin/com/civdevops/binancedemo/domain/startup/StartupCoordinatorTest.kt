@@ -25,7 +25,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** Spec §6.1 startup and §11.1 `StartupCoordinator`. */
 class StartupCoordinatorTest {
 
     private val online = NetworkStatus(true, true, false, false, NetworkTransport.WIFI)
@@ -92,7 +91,7 @@ class StartupCoordinatorTest {
 
     @Test
     fun theCachedConfig_isActivatedBeforeTheProbeDecision() = runTest {
-        // The cached remote config turns the startup ping off (spec §6.1 steps 2 and 6).
+        // The cached remote config turns off the startup ping.
         prepareConfig = {
             delay(500)
             config.update(AppConfig(pingBinanceOnStart = false))

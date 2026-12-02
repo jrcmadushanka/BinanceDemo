@@ -12,7 +12,7 @@ class ServerClockTest {
     private val clock = FakeClock(wallMillis = 999_000L, elapsed = 700L)
     private val serverClock = ServerClock(wall = clock, elapsed = clock, syncIntervalMs = 1_800_000L)
 
-    /** Request sent at elapsed 500, response received at 700 (RTT 200 ms), server said 1,000,000. */
+    /** Sent at elapsed 500, got the response at 700 (200 ms round trip), server said 1,000,000. */
     private fun syncOnce() =
         serverClock.onServerTime(serverTimeMs = 1_000_000L, sentElapsed = 500L, receivedElapsed = 700L)
 
@@ -96,7 +96,7 @@ class ServerClockTest {
         assertTrue(defaultClock.needsSync())
     }
 
-    // --- snapshot / restore (spec Phase 2: the sync survives a process restart on the same boot) ---
+    // snapshot / restore (the sync should survive a process restart on the same boot)
 
     @Test
     fun snapshot_isNull_beforeTheFirstSync() {
@@ -116,7 +116,7 @@ class ServerClockTest {
     fun restore_onTheSameBoot_continuesFromTheSavedSync() {
         syncOnce()
         val saved = serverClock.snapshot(bootCount = 3)
-        clock.advance(60_000) // the process restarts a minute later
+        clock.advance(60_000) // process restarts a minute later
 
         val restarted = ServerClock(wall = clock, elapsed = clock, syncIntervalMs = 1_800_000L)
         assertTrue(restarted.restore(saved, bootCount = 3))
@@ -124,7 +124,7 @@ class ServerClockTest {
         assertEquals(ServerTime(millis = 1_060_100L, synced = true), restarted.now())
         assertEquals(1_100L, restarted.offsetMs)
         assertFalse(restarted.needsSync())
-        clock.advance(1_740_000) // 30 minutes after the original sync
+        clock.advance(1_740_000) // 30 min after the first sync
         assertTrue(restarted.needsSync())
     }
 

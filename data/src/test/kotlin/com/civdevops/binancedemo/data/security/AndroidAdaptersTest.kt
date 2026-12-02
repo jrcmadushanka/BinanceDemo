@@ -12,9 +12,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The Android adapters on Robolectric, which has no Android Keystore: a missing Keystore must read as
- * "unknown" (risk probe) and "key missing" (ledger MAC), never crash. The Keystore paths themselves are
- * exercised on a device (EncryptedDatabaseTest).
+ * Android adapters on Robolectric, which doesn't have a Keystore. A missing Keystore should show up
+ * as "unknown" (risk probe) and "key missing" (ledger MAC) and not crash. The real Keystore code is
+ * tested on a device in EncryptedDatabaseTest.
  */
 @RunWith(AndroidJUnit4::class)
 class AndroidAdaptersTest {
@@ -38,7 +38,7 @@ class AndroidAdaptersTest {
         assertEquals(android.os.Build.TYPE, probe.buildType)
         val debuggable = context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE != 0
         assertEquals(debuggable, probe.appDebuggable)
-        // With no Keystore the key level is unknown, not "software".
+        // Without a Keystore we don't know the key level, so it's null and not "software".
         assertNull(probe.keysHardwareBacked)
     }
 

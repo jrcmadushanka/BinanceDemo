@@ -11,7 +11,7 @@ import com.civdevops.binancedemo.domain.trading.Wallet
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Money is stored as canonical fixed-scale text (spec §8.2) and parsed back strictly. */
+/** Money is stored as fixed scale text and parsed back strictly. */
 class MappersTest {
 
     @Test

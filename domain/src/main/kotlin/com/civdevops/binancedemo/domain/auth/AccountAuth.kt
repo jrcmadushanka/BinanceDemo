@@ -4,8 +4,8 @@ import com.civdevops.binancedemo.domain.profile.Profile
 import com.civdevops.binancedemo.domain.session.SessionManager
 
 /**
- * Email/password and Google sign-in (spec §6.2). Input is validated before anything reaches the
- * provider; a successful sign-in opens (or creates) the account's own profile.
+ * Handles email/password and Google sign in. We validate the input first so bad values never hit
+ * the provider, and when sign in works we open (or create) the profile for that account.
  */
 class AccountAuth(private val auth: AuthRepository, private val session: SessionManager) {
 
@@ -15,7 +15,10 @@ class AccountAuth(private val auth: AuthRepository, private val session: Session
         return open(auth.signIn(trimmed, password))
     }
 
-    /** Creates the account, then sends a verification email (best effort: never required to trade). */
+    /**
+     * Creates the account and then tries to send a verification email. Verifying is optional, you
+     * can trade without it.
+     */
     suspend fun signUp(email: String, password: String): AuthResult<Profile> {
         val trimmed = email.trim()
         invalid(trimmed, password)?.let { return AuthResult.Failure(it) }

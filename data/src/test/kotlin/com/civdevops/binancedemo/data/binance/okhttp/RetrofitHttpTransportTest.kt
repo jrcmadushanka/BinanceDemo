@@ -11,7 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The Retrofit REST transport against a local server: targets, statuses, headers and failures. */
+/** Retrofit transport against a local server: URLs, status codes, headers and failures. */
 class RetrofitHttpTransportTest {
 
     private val server = FakeBinanceServer()

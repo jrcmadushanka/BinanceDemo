@@ -1,25 +1,25 @@
 package com.civdevops.binancedemo.data.security
 
-/** A secret encrypted by a hardware-backed key: the GCM nonce and the ciphertext (with its tag). */
+/** A secret encrypted with a hardware key: the GCM nonce and the ciphertext (tag included). */
 class WrappedSecret(val iv: ByteArray, val ciphertext: ByteArray)
 
 /**
- * Wraps and unwraps small secrets with a Keystore key that never leaves secure hardware (spec §6.12).
- * The key needs no user authentication, so the splash and background work can open the database.
+ * Encrypts and decrypts small secrets with a Keystore key that never leaves secure hardware. The
+ * key doesn't need user auth, so the splash and background work can still open the database.
  */
 interface KeyProvider {
     fun hasKey(): Boolean
 
-    /** Creates the key if it does not exist yet. */
+    /** Creates the key first if it doesn't exist. */
     fun wrap(plain: ByteArray): WrappedSecret
 
-    /** Throws if the key is missing or the secret does not authenticate. */
+    /** Throws if the key is missing or the secret fails authentication. */
     fun unwrap(secret: WrappedSecret): ByteArray
 
     fun deleteKey()
 }
 
-/** Where the wrapped passphrase lives (`noBackupFilesDir/db.key.enc`). */
+/** Where the wrapped passphrase is stored (`noBackupFilesDir/db.key.enc`). */
 interface SecretFile {
     fun read(): ByteArray?
 
@@ -28,35 +28,35 @@ interface SecretFile {
     fun delete()
 }
 
-/** The database passphrase cannot be recovered on this device. */
+/** We can't get the database passphrase back on this device. */
 class PassphraseUnavailableException(val reason: Passphrase.Reason) : Exception(reason.name)
 
 sealed interface Passphrase {
-    /** The raw passphrase. The caller zeroes [bytes] once the database is open. */
+    /** The raw passphrase. Whoever calls this has to zero [bytes] after opening the database. */
     class Ready(val bytes: ByteArray) : Passphrase
 
     data class Unavailable(val reason: Reason) : Passphrase
 
     enum class Reason {
-        /** The key file is gone but a database exists: it can never be opened again. */
+        /** Key file is gone but there's a database, so it can never be opened again. */
         KEY_FILE_MISSING,
 
-        /** The Keystore key is missing or invalid, or the file is damaged. */
+        /** Keystore key is missing or invalid, or the file is damaged. */
         UNWRAP_FAILED,
     }
 }
 
 /**
- * The database passphrase (spec §6.12): 32 random bytes made on first launch, wrapped by
- * [KeyProvider], stored as `[version][iv length][iv][ciphertext]`. It is never a `String` and is
- * never logged. A database with no usable key is reported, never silently replaced.
+ * The database passphrase: 32 random bytes made on first launch, wrapped with [KeyProvider] and
+ * saved as `[version][iv length][iv][ciphertext]`. It's never a `String` and never logged. If
+ * there's a database but no usable key we report it, we never quietly make a new one.
  */
 class PassphraseStore(
     private val keys: KeyProvider,
     private val file: SecretFile,
     private val random: (Int) -> ByteArray,
 ) {
-    /** [databaseExists]: whether an encrypted database file is already on disk. */
+    /** [databaseExists] is whether there's already an encrypted database file on disk. */
     fun load(databaseExists: Boolean): Passphrase {
         val stored = file.read()
         return when {
@@ -67,8 +67,8 @@ class PassphraseStore(
     }
 
     /**
-     * Runs [block] with the passphrase in SQLCipher's raw-key form, then zeroes the passphrase and
-     * the key whatever happens. Throws [PassphraseUnavailableException] when there is no usable key.
+     * Runs [block] with the passphrase in SQLCipher's raw key format, then zeroes the passphrase
+     * and key no matter what. Throws [PassphraseUnavailableException] if there's no usable key.
      */
     fun <T> withRawKey(databaseExists: Boolean, block: (ByteArray) -> T): T {
         val passphrase = when (val loaded = load(databaseExists)) {
@@ -84,7 +84,7 @@ class PassphraseStore(
         }
     }
 
-    /** "Start fresh": forget the key and the wrapped passphrase. The caller deletes the database. */
+    /** For "Start fresh": forget the key and the wrapped passphrase. The caller deletes the database. */
     fun reset() {
         file.delete()
         keys.deleteKey()
@@ -109,7 +109,8 @@ class PassphraseStore(
     } catch (
         @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
     ) {
-        // Keystore failures come as several unrelated exception types; all mean "cannot decrypt".
+        // The Keystore throws a bunch of different exception types here, they all mean "can't
+        // decrypt".
         Passphrase.Unavailable(Passphrase.Reason.UNWRAP_FAILED)
     }
 
@@ -133,8 +134,9 @@ class PassphraseStore(
         private const val MAX_IV_BYTES = 32
 
         /**
-         * SQLCipher's raw-key form, `x'<64 hex digits>'`, as bytes. A random 256-bit key needs no key
-         * derivation, so this skips the KDF and keeps cold start fast. The caller zeroes both arrays.
+         * SQLCipher raw key format, `x'<64 hex digits>'`, as bytes. Since the key is already 256
+         * random bits we don't need key derivation, so this skips the KDF and keeps startup fast.
+         * Caller zeroes both arrays.
          */
         fun rawKey(passphrase: ByteArray): ByteArray {
             // x ' <two hex digits per byte> '

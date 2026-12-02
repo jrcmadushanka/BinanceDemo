@@ -31,25 +31,25 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 
-/** The portfolio value chart (spec §6.13). */
-data class HistoryUiState(
+/** State for the portfolio value chart. */
+data class PortfolioHistoryUiState(
     val enabled: Boolean = true,
     val range: HistoryRange = HistoryRange.DAY,
     val loading: Boolean = true,
     val points: List<ValuePoint> = emptyList(),
     val change: HistoryChange? = null,
-    /** Rate limited or offline: drawn from the cache, labelled "Updated [updatedAt]". */
+    /** Rate limited or offline, so it's drawn from the cache with "Updated [updatedAt]". */
     val cachedOnly: Boolean = false,
     val updatedAt: Long? = null,
-    /** Nothing cached and nothing fetched: the empty state with Retry. */
+    /** Nothing in the cache and nothing fetched, so show the empty state with Retry. */
     val empty: Boolean = false,
-    /** The scrubbed point, or null when not scrubbing. */
+    /** Index of the point being scrubbed, or null. */
     val selected: Int? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
-@Suppress("LongParameterList") // Injected sources only; the screen state needs each of them.
+@Suppress("LongParameterList") // needs all of these for the screen state
 class PortfolioHistoryViewModel @Inject constructor(
     session: SessionManager,
     portfolio: PortfolioRepository,
@@ -76,7 +76,10 @@ class PortfolioHistoryViewModel @Inject constructor(
 
     private val enabled = config.config.map { it.enablePortfolioHistoryChart }.distinctUntilChanged()
 
-    /** Candles are reloaded on a range change, a new trade, a retry, or when the market comes back live. */
+    /**
+     * Reload candles when the range changes, a new trade comes in, the user hits retry, or the
+     * market goes live again.
+     */
     private val load: Flow<Load> = combine(
         enabled,
         session.activeProfile,
@@ -96,16 +99,16 @@ class PortfolioHistoryViewModel @Inject constructor(
         emit(Load.Done(request, start, candles.load(request.range, start, now)))
     }
 
-    val state: StateFlow<HistoryUiState> = combine(
+    val state: StateFlow<PortfolioHistoryUiState> = combine(
         load,
         market.sampledQuote(),
         statusSource.status,
         selected,
     ) { load, quote, status, selected ->
         when (load) {
-            Load.Disabled -> HistoryUiState(enabled = false, loading = false)
+            Load.Disabled -> PortfolioHistoryUiState(enabled = false, loading = false)
 
-            is Load.Loading -> HistoryUiState(range = load.range, loading = true)
+            is Load.Loading -> PortfolioHistoryUiState(range = load.range, loading = true)
 
             is Load.Done -> {
                 val live = quote?.price.takeIf { status.isLive }
@@ -122,7 +125,7 @@ class PortfolioHistoryViewModel @Inject constructor(
                         live = live,
                     )
                 }
-                HistoryUiState(
+                PortfolioHistoryUiState(
                     range = load.request.range,
                     loading = false,
                     points = points,
@@ -134,7 +137,7 @@ class PortfolioHistoryViewModel @Inject constructor(
                 )
             }
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HistoryUiState())
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), PortfolioHistoryUiState())
 
     fun selectRange(value: HistoryRange) {
         selected.value = null

@@ -62,9 +62,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Spec §11.2 network 1–9: the real OkHttp adapters against MockWebServer. Virtual time drives every
- * timer (watchdogs, backoff, cooldowns); real time only carries the bytes. The test thread pumps the
- * coroutine scheduler while it waits, so no timer fires unless the test advances time.
+ * Runs the real OkHttp/Retrofit code against MockWebServer. Virtual time drives all the timers
+ * (watchdogs, backoff, cooldowns) and real time is only for moving bytes. The test thread runs the
+ * scheduler while it waits, so no timer fires unless the test moves time forward.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class BinanceNetworkIntegrationTest {
@@ -135,7 +135,7 @@ class BinanceNetworkIntegrationTest {
         }
     }
 
-    /** Runs scheduled coroutines until [condition] holds, waiting real time for I/O. Never advances virtual time. */
+    /** Runs queued coroutines until [condition] is true, waiting real time for I/O. Never moves virtual time. */
     private fun TestScope.eventually(what: String = "condition", condition: () -> Boolean) {
         val deadline = System.nanoTime() + WAIT_NANOS
         while (true) {
@@ -146,7 +146,7 @@ class BinanceNetworkIntegrationTest {
         }
     }
 
-    /** Like [eventually], but also lets virtual time pass in small steps (for retry backoff). */
+    /** Same as [eventually] but also lets virtual time pass in small steps (for retry backoff). */
     private fun <T> TestScope.drive(call: Deferred<T>): T {
         val deadline = System.nanoTime() + WAIT_NANOS
         while (!call.isCompleted) {
@@ -178,7 +178,6 @@ class BinanceNetworkIntegrationTest {
         return stack to socket
     }
 
-    // 1
     @Test
     fun klinesThenStreamFrames_updateTheQuoteAndTheCandles() = runTest {
         val (stack, socket) = liveStack()
@@ -199,7 +198,6 @@ class BinanceNetworkIntegrationTest {
         assertEquals(Price.parse("100.25"), manager.candles.value.last().close)
     }
 
-    // 2
     @Test
     fun aServerClose_reconnects_andBackfillsFromTheLastCandle() = runTest {
         val (stack, socket) = liveStack()
@@ -214,7 +212,6 @@ class BinanceNetworkIntegrationTest {
         assertEquals("/api/v3/klines?symbol=BTCUSDT&interval=1m&startTime=${NOW - 120_000}&limit=1000", backfill.target)
     }
 
-    // 3
     @Test
     fun aSilentSocket_goesStale_thenTheStallWatchdogReconnects() = runTest {
         val (stack, _) = liveStack()
@@ -229,7 +226,6 @@ class BinanceNetworkIntegrationTest {
         server.nextSocket()
     }
 
-    // 4
     @Test
     fun http429_coolsDown_rejectsLocally_keepsTheStream_thenSendsOneProbe() = runTest {
         val (stack, socket) = liveStack()
@@ -262,7 +258,6 @@ class BinanceNetworkIntegrationTest {
         assertEquals("exactly one probe", timeBefore + 1, server.count(TIME))
     }
 
-    // 5
     @Test
     fun http418Bans_451IsRestricted_5xxRetriesTwice() = runTest {
         val stack = stack()
@@ -297,7 +292,6 @@ class BinanceNetworkIntegrationTest {
         assertTrue(stack.gateway.rateLimit.value is RateLimitState.Banned)
     }
 
-    // 6
     @Test
     fun aRefusedPrimary_failsOverToTheSecondary() = runTest {
         val deadPort = ServerSocket(0).use { it.localPort }
@@ -310,7 +304,6 @@ class BinanceNetworkIntegrationTest {
         assertEquals(server.host, stack.gateway.host.value)
     }
 
-    // 6
     @Test
     fun http429OnThePrimary_neverSwitches() = runTest {
         FakeBinanceServer().use { secondary ->
@@ -327,7 +320,6 @@ class BinanceNetworkIntegrationTest {
         }
     }
 
-    // 7
     @Test
     fun garbageUnknownAndWrongSymbolFrames_areIgnored_andTheStreamContinues() = runTest {
         val (stack, socket) = liveStack()
@@ -343,7 +335,6 @@ class BinanceNetworkIntegrationTest {
         assertEquals(StreamState.Live, stack.manager.streamState.value)
     }
 
-    // 8
     @Test
     fun renewal_opensTheNewSocketBeforeClosingTheOld_withNoStaleGap() = runTest {
         val (stack, old) = liveStack(config = StreamConfig(renewalMs = 30_000))
@@ -370,7 +361,6 @@ class BinanceNetworkIntegrationTest {
         assertEquals(2, server.count("/stream"))
     }
 
-    // 9
     @Test
     fun placingAnOrder_makesNoNetworkCall() = runTest {
         val orderRunning = AtomicBoolean(false)
@@ -417,7 +407,8 @@ class BinanceNetworkIntegrationTest {
 
     @Test
     fun theProductionClient_refusesCleartext() = runTest {
-        // The test server is allowlisted, so it is the TLS-only connection spec that refuses it.
+        // The test server is on the allowlist, so here it's the TLS only connection spec that
+        // blocks it.
         val client = BinanceOkHttp.create(allowlist = BinanceAllowlist(listOf(server.host)))
         val stack = stack(client = newClient(client.newBuilder()))
 

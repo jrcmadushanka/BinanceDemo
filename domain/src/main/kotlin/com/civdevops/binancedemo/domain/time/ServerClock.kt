@@ -4,7 +4,7 @@ import com.civdevops.binancedemo.domain.market.BINANCE_SERVER_TIME_SYNC_INTERVAL
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
-/** A persisted [ServerClock] sync. Valid only on the boot that recorded it ([bootCount]). */
+/** A saved [ServerClock] sync. Only valid on the same boot ([bootCount]). */
 data class ClockSnapshot(
     val serverTimeAtReceive: Long,
     val elapsedAtReceive: Long,
@@ -12,16 +12,16 @@ data class ClockSnapshot(
     val bootCount: Int,
 )
 
-/** A server-time reading. [synced] is false when it fell back to the device's wall clock. */
+/** A server time reading. [synced] is false if we fell back to the device clock. */
 data class ServerTime(val millis: Long, val synced: Boolean)
 
 /**
- * Binance server time (spec §7.6), synced from `/api/v3/time`.
+ * Binance server time, synced from `/api/v3/time`.
  *
- * After a sync it advances on the monotonic clock, so wall-clock jumps don't affect it:
- * `now = serverTimeAtReceive + (elapsedNow − elapsedAtReceive)`. Before the first sync it falls back
- * to wall time with `synced = false`. Use it for trade `executedAt` and event-age diagnostics; use
- * [ElapsedClock] for staleness, backoff and cooldowns.
+ * After a sync it moves forward with the monotonic clock, so changing the phone's clock doesn't
+ * affect it: `now = serverTimeAtReceive + (elapsedNow − elapsedAtReceive)`. Before the first sync
+ * it just uses wall time with `synced = false`. Use this for trade `executedAt` and event age
+ * logging. For staleness, backoff and cooldowns use [ElapsedClock].
  */
 class ServerClock(
     private val wall: WallClock,
@@ -35,12 +35,12 @@ class ServerClock(
 
     private val state = MutableStateFlow(State())
 
-    /** Server minus device wall time at the last sync, or null before the first sync. */
+    /** Server time minus device time at the last sync. Null before the first sync. */
     val offsetMs: Long? get() = state.value.sync?.offsetMs
 
     /**
-     * Records a `/api/v3/time` response. [sentElapsed] and [receivedElapsed] are monotonic times
-     * around the request; half the round trip is added to the server time.
+     * Records a `/api/v3/time` response. [sentElapsed] and [receivedElapsed] are taken around the
+     * request and we add half the round trip to the server time.
      */
     fun onServerTime(serverTimeMs: Long, sentElapsed: Long, receivedElapsed: Long) {
         val rtt = receivedElapsed - sentElapsed
@@ -64,15 +64,15 @@ class ServerClock(
         return current.resyncRequested || elapsed.elapsedMillis() - sync.elapsedAtReceive >= syncIntervalMs
     }
 
-    /** The current sync for persisting (spec §7.6), or null before the first sync. */
+    /** Current sync so it can be saved. Null before the first sync. */
     fun snapshot(bootCount: Int): ClockSnapshot? = state.value.sync?.let {
         ClockSnapshot(it.serverTimeAtReceive, it.elapsedAtReceive, it.offsetMs, bootCount)
     }
 
     /**
-     * Restores a saved sync after a process restart. It is used only on the same boot (the monotonic
-     * clock restarts on reboot), only if it is not ahead of the monotonic clock, and never replaces a
-     * sync made in this process. Returns true if it was applied.
+     * Restores a saved sync after the process restarts. Only used if it's the same boot (monotonic
+     * clock resets on reboot), it isn't ahead of the monotonic clock, and we haven't already synced
+     * in this process. Returns true if it was used.
      */
     fun restore(snapshot: ClockSnapshot?, bootCount: Int): Boolean {
         val unusable = snapshot == null ||
@@ -88,7 +88,7 @@ class ServerClock(
         return applied
     }
 
-    /** Asks for a fresh sync, e.g. on `ACTION_TIME_CHANGED`, while keeping the current reading. */
+    /** Ask for a new sync (e.g. on `ACTION_TIME_CHANGED`) but keep the current reading for now. */
     fun requestResync() {
         state.update { it.copy(resyncRequested = true) }
     }

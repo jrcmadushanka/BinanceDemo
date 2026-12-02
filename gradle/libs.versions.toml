@@ -1,6 +1,5 @@
-# Versions verified against Maven Central / Google Maven on 2026-11-30 (Phase 0).
-# AGP stays on 9.3.3: it is the version the installed Android Studio (2026.1.3) generated,
-# and AGP 9.5 needs Gradle 9.6+ and a newer IDE. See docs/adr/001-platform.md.
+# Versions checked against Maven Central / Google Maven on 2026-11-30. AGP is kept at 9.3.3 because
+# that's what my Android Studio (2026.1.3) generated, and AGP 9.5 needs Gradle 9.6+ and a newer IDE.
 [versions]
 agp = "9.3.3"
 kotlin = "2.4.21"
@@ -41,7 +40,7 @@ robolectric = "4.18.1"
 konsist = "0.18.1"
 
 detekt = "1.23.8"
-# Detekt 1.23.8 is built against this Kotlin version; its own classpath is pinned to it.
+# Detekt 1.23.8 is built against this Kotlin version, so its classpath is pinned to it.
 detektKotlin = "2.0.21"
 spotless = "8.12.0"
 ktlint = "1.8.0"

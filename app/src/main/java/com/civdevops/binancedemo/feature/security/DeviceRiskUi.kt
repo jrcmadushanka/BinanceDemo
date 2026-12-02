@@ -19,7 +19,7 @@ import com.civdevops.binancedemo.domain.security.RiskSignal
 
 const val RISK_BANNER_TAG = "device_risk_banner"
 
-/** The dismissible Home banner (spec §6.14). */
+/** Home banner that can be dismissed. */
 @Composable
 fun DeviceRiskBanner(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     Card(
@@ -37,7 +37,7 @@ fun DeviceRiskBanner(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** Settings → Security: every detected signal in plain language (spec §6.14). */
+/** Settings > Security, lists every signal we found in plain words. */
 @Composable
 fun DeviceRiskList(signals: Set<RiskSignal>?) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -54,7 +54,7 @@ fun DeviceRiskList(signals: Set<RiskSignal>?) {
     }
 }
 
-/** The plain-language string for each signal. */
+/** Readable text for each signal. */
 internal fun RiskSignal.label(): Int = when (this) {
     RiskSignal.SU_BINARY -> R.string.risk_su_binary
     RiskSignal.TEST_KEYS -> R.string.risk_test_keys

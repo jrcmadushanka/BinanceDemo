@@ -19,7 +19,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Spec §7.4 gateway policy and §11.1 `RateLimitPolicy` wiring, with a scripted transport and virtual time. */
+/** Gateway tests with a scripted transport and virtual time. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class BinanceGatewayTest {
 
@@ -387,7 +387,7 @@ class BinanceGatewayTest {
         assertEquals("essential: sent at once", 0L, testScheduler.currentTime)
 
         gateway.execute(ticker)
-        // WALL_BASE is 40 s before a minute boundary.
+        // WALL_BASE is 40 s before the next minute.
         assertEquals(40_000L, testScheduler.currentTime)
     }
 

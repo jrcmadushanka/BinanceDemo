@@ -14,7 +14,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineDispatcher
 
-/** Device risk checks (X9, spec §6.14). UI tests replace this module with a fixed result. */
+/** Device risk checks. UI tests replace this module with a fixed result. */
 @Module
 @InstallIn(SingletonComponent::class)
 object SecurityModule {

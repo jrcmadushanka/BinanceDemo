@@ -43,7 +43,7 @@ import kotlinx.coroutines.launch
 
 enum class TradeStep { EDIT, REVIEW, DONE }
 
-/** A completed order for the receipt (spec §6.6). */
+/** Finished order for the receipt. */
 data class Receipt(val orderId: String, val fill: Fill)
 
 data class TradeUiState(
@@ -54,13 +54,13 @@ data class TradeUiState(
     val wallet: Wallet? = null,
     val price: Price? = null,
     val preview: TradePreview = TradePreview.Empty,
-    /** The price shown on Review; Confirm compares the live price with it. */
+    /** Price shown on Review. Confirm compares the live price against it. */
     val reviewPrice: Price? = null,
-    /** "Price updated": the price moved more than 0.5 % since Review; the next Confirm proceeds. */
+    /** "Price updated": the price moved more than 0.5% since Review. The next Confirm goes through. */
     val priceMoved: Boolean = false,
     val submitting: Boolean = false,
     val receipt: Receipt? = null,
-    /** Why the last Confirm failed, shown in the sheet. */
+    /** Why the last Confirm failed. */
     val error: OrderError? = null,
 ) {
     val canReview: Boolean get() = step == TradeStep.EDIT && preview is TradePreview.Estimate
@@ -76,12 +76,13 @@ private fun request(side: Side, value: Decimal): OrderRequest =
     if (side == Side.BUY) OrderRequest.Buy(Usd.of(value)) else OrderRequest.Sell(Btc.of(value))
 
 /**
- * The trade sheet (spec §6.6). The draft (side, amount, step, order id) lives in [SavedStateHandle],
- * so it survives rotation and process death; a Confirm never resumes on its own after process death,
- * because "submitting" is not saved. The quote is captured once, at Confirm, and the use case decides.
+ * Trade sheet logic. The draft (side, amount, step, order id) lives in [SavedStateHandle] so it
+ * survives rotation and process death. "Submitting" isn't saved though, so a Confirm never fires
+ * again by itself after process death. The quote is taken once at Confirm and the use case has the
+ * final say.
  */
 @HiltViewModel
-@Suppress("LongParameterList") // Each dependency is one input of the order flow; Hilt builds it.
+@Suppress("LongParameterList") // each one is an input to the order flow
 class TradeViewModel @Inject constructor(
     private val saved: SavedStateHandle,
     private val session: SessionManager,
@@ -126,7 +127,7 @@ class TradeViewModel @Inject constructor(
         draft,
         session.wallet(portfolio),
         market.sampledQuote(),
-        // Re-evaluate the gates as soon as staleness or a halt changes, not only on the next tick.
+        // Recheck as soon as stale or halted changes, not just on the next tick.
         combine(market.stale, market.halted) { stale, halted -> stale to halted },
         transient,
     ) { draft, wallet, quote, _, transient ->
@@ -136,7 +137,7 @@ class TradeViewModel @Inject constructor(
             open = draft.open,
             side = draft.side,
             input = draft.input,
-            // A restored DONE step without its receipt (process death) is simply closed.
+            // After process death a DONE step has no receipt anymore, so just go back to edit.
             step = if (draft.step == TradeStep.DONE && transient.receipt == null) TradeStep.EDIT else draft.step,
             wallet = wallet,
             price = quote?.price,
@@ -149,7 +150,7 @@ class TradeViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, TradeUiState())
 
-    /** Opens the sheet. A new order id is made each time a fresh sheet opens (spec §6.6). */
+    /** Opens the sheet. Every fresh sheet gets a new order id. */
     fun open(side: Side) {
         saved[KEY_OPEN] = true
         saved[KEY_SIDE] = side.name
@@ -173,7 +174,7 @@ class TradeViewModel @Inject constructor(
         saved[KEY_INPUT] = ""
     }
 
-    /** Every edit and paste is cleaned: digits and one decimal separator, at most 2 (USD) or 8 (BTC) decimals. */
+    /** Cleans every edit and paste: digits and one decimal separator, max 2 (USD) or 8 (BTC) decimals. */
     fun onInput(raw: String) {
         val side = Side.valueOf(saved[KEY_SIDE] ?: Side.BUY.name)
         saved[KEY_INPUT] = AmountInput.sanitize(raw, formatter.decimalSeparator, decimalsFor(side))
@@ -202,9 +203,9 @@ class TradeViewModel @Inject constructor(
     }
 
     /**
-     * Confirm (spec §6.6): disables itself, captures the quote once, and places the order with the
-     * order id made when the sheet opened. If the price moved more than 0.5 % since Review it shows
-     * "Price updated" and waits for a second Confirm instead.
+     * Confirm: disables itself, grabs the quote once and places the order with the id made when the
+     * sheet opened. If the price moved more than 0.5% since Review it shows "Price updated" and
+     * waits for a second Confirm instead.
      */
     fun confirm() {
         val current = state.value
@@ -226,7 +227,7 @@ class TradeViewModel @Inject constructor(
             }
             if (result is OrderResult.Filled) {
                 saved[KEY_STEP] = TradeStep.DONE.name
-                // A local receipt on the trade_activity channel (spec §6.10), if notifications are allowed.
+                // Local receipt on the trade_activity channel, if notifications are allowed.
                 notifier.tradeFilled(result.fill)
             }
         }

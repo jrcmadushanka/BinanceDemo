@@ -1,22 +1,23 @@
 package com.civdevops.binancedemo.domain.time
 
 /**
- * Wall-clock time in epoch milliseconds. It can jump (user changes, NTP), so use it only for display
- * and wall deadlines that must survive a reboot. Named `WallClock` to avoid `kotlin.time.Clock`.
+ * Wall clock time in epoch ms. This can jump (user changes it, NTP), so only use it for display and
+ * for deadlines that need to survive a reboot. Called `WallClock` so it doesn't clash with
+ * `kotlin.time.Clock`.
  */
 fun interface WallClock {
     fun nowMillis(): Long
 }
 
 /**
- * Monotonic time in milliseconds since boot (`SystemClock.elapsedRealtime()` on Android). Use it for
- * staleness, backoff and cooldowns (spec §7.6).
+ * Monotonic ms since boot (`SystemClock.elapsedRealtime()` on Android). Use this for staleness,
+ * backoff and cooldowns.
  */
 fun interface ElapsedClock {
     fun elapsedMillis(): Long
 }
 
-/** Creates unique ids, e.g. a `clientOrderId` (spec §6.6). Injected so tests are deterministic. */
+/** Makes unique ids like the `clientOrderId`. Injected so tests can control it. */
 fun interface IdGenerator {
     fun newId(): String
 }

@@ -11,17 +11,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
-/** Dispatcher for blocking I/O (DB, files, network). */
+/** Dispatcher for blocking I/O (database, files, network). */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class IoDispatcher
 
-/** Dispatcher for CPU work such as WebSocket message parsing (spec §7.5 backpressure). */
+/** Dispatcher for CPU work like parsing WebSocket messages. */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class DefaultDispatcher
 
-/** Process-wide scope for singleton repositories (spec §4.3). Never cancelled. */
+/** App wide scope for singletons. Never cancelled. */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class ApplicationScope

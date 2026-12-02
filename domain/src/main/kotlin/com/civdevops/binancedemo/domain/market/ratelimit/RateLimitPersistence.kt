@@ -1,9 +1,8 @@
 package com.civdevops.binancedemo.domain.market.ratelimit
 
 /**
- * What survives a restart (DataStore). Spec §7.4 lists `{reason, untilWallMillis, setAtElapsed,
- * bootCount}`; this stores the elapsed deadline directly instead of `setAtElapsed`, plus the duration
- * needed to double it after a failed probe.
+ * The part of the rate limit state we save to DataStore. We keep the elapsed deadline itself (not
+ * the time it was set) and the duration, so we can double it if the probe fails.
  */
 data class PersistedCooldown(
     val banned: Boolean,
@@ -14,7 +13,7 @@ data class PersistedCooldown(
     val bootCount: Int,
 )
 
-/** Saves and restores the rate-limit state so logout, restart or reboot never clears it (spec §7.4). */
+/** Saves and restores the rate limit state so logout, restart or reboot can't clear it. */
 object RateLimitPersistence {
 
     fun toPersisted(state: RateLimitState, bootCount: Int): PersistedCooldown? = when (state) {
@@ -35,8 +34,9 @@ object RateLimitPersistence {
     }
 
     /**
-     * Same boot: the later of the elapsed and wall deadlines. After a reboot (elapsed time restarted):
-     * the wall deadline. An expired cooldown still needs its probe.
+     * Same boot: use whichever of the elapsed and wall deadlines is later. After a reboot the
+     * elapsed clock restarted so only the wall deadline is usable. Even an expired cooldown still
+     * needs its probe.
      */
     fun restore(persisted: PersistedCooldown?, nowElapsed: Long, nowWall: Long, bootCount: Int): RateLimitState {
         if (persisted == null) return RateLimitState.Open

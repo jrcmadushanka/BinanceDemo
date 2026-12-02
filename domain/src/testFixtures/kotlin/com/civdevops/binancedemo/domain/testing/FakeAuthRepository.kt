@@ -7,10 +7,10 @@ import com.civdevops.binancedemo.domain.auth.AuthUser
 import com.civdevops.binancedemo.domain.profile.ProfileType
 
 /**
- * An in-memory account provider. Accounts are keyed by email; [failNext] makes the next call fail
- * with that error. Every call is recorded in [calls] so tests can assert nothing reached the provider.
+ * In-memory auth provider, accounts are keyed by email. [failNext] makes the next call fail with
+ * that error. Every call goes into [calls] so tests can check nothing reached the provider.
  */
-@Suppress("TooManyFunctions") // the whole AuthRepository port plus test controls
+@Suppress("TooManyFunctions") // whole AuthRepository interface plus the test helpers
 class FakeAuthRepository(override val available: Boolean = true) : AuthRepository {
 
     private data class Account(val user: AuthUser, val password: String)
@@ -21,7 +21,7 @@ class FakeAuthRepository(override val available: Boolean = true) : AuthRepositor
 
     var failNext: AuthError? = null
 
-    /** Calls by name that always fail with the given error, e.g. `"sendEmailVerification"`. */
+    /** Calls (by name) that always fail with the given error, e.g. `"sendEmailVerification"`. */
     val failing = mutableMapOf<String, AuthError>()
     val calls = mutableListOf<String>()
     val resetEmails = mutableListOf<String>()
@@ -30,7 +30,7 @@ class FakeAuthRepository(override val available: Boolean = true) : AuthRepositor
     var signOuts = 0
         private set
 
-    /** Google sign-ins by id token: the token is the account's uid suffix. */
+    /** Google users by id token. The token is the end of the uid. */
     val googleUsers = mutableMapOf<String, AuthUser>()
 
     fun addAccount(email: String, password: String, verified: Boolean = false): AuthUser {

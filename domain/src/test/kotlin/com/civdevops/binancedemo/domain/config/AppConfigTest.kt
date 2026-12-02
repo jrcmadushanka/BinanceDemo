@@ -9,7 +9,7 @@ import org.junit.Test
 class AppConfigTest {
 
     @Test
-    fun defaults_matchTheSpec() {
+    fun defaults_haveExpectedValues() {
         val config = AppConfig()
 
         assertTrue(config.pingBinanceOnStart && config.allowDemoUsers && config.allowEmailLogin)

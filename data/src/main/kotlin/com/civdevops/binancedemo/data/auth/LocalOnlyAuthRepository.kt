@@ -5,7 +5,10 @@ import com.civdevops.binancedemo.domain.auth.AuthRepository
 import com.civdevops.binancedemo.domain.auth.AuthResult
 import com.civdevops.binancedemo.domain.auth.AuthUser
 
-/** Builds without Firebase (spec §9.6): demo only. Every account call is [AuthError.NOT_CONFIGURED]. */
+/**
+ * Used when there's no Firebase in the build, so only demo works. Every account call returns
+ * [AuthError.NOT_CONFIGURED].
+ */
 class LocalOnlyAuthRepository : AuthRepository {
     override val available: Boolean = false
 

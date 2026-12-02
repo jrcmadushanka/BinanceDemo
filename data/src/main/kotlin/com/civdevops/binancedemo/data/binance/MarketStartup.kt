@@ -7,9 +7,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
 /**
- * Process start for the market (spec §7.4, §7.6): restore the clock sync and the rate-limit
- * cooldown first, then start the single stream. Nothing reaches Binance before the cooldown is known.
- * Starting is idempotent: the application and the splash may both ask for it.
+ * Starts the market side of the app. First restore the clock sync and the rate limit cooldown, then
+ * start the stream, so nothing goes to Binance before we know about the cooldown. Safe to call more
+ * than once (both the app and the splash call it).
  */
 class MarketStartup(
     private val scope: CoroutineScope,
@@ -27,9 +27,9 @@ class MarketStartup(
         restored.start()
     }
 
-    /** Starts if needed and returns once the cooldown and clock are restored and the stream is started. */
+    /** Starts if needed and returns once the cooldown and clock are restored and the stream has started. */
     suspend fun awaitStarted() = restored.await()
 
-    /** `ACTION_TIME_CHANGED` (spec §7.6). */
+    /** Called on `ACTION_TIME_CHANGED`. */
     fun onDeviceTimeChanged(): Job = scope.launch { rest.resyncClock() }
 }

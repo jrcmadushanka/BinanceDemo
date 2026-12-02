@@ -24,7 +24,7 @@ import com.civdevops.binancedemo.ui.common.ConnectionStatusSource
 import com.civdevops.binancedemo.ui.common.SessionWork
 import kotlinx.coroutines.CoroutineScope
 
-/** The app's domain graph on fakes, for ViewModel tests. */
+/** The domain objects wired up with fakes, for ViewModel tests. */
 class TestGraph {
     val clock = FakeClock()
     val feed = FakeMarketFeed(clock)

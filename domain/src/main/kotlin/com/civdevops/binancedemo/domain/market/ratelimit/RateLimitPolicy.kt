@@ -6,16 +6,16 @@ import com.civdevops.binancedemo.domain.market.BINANCE_MAX_COOLDOWN_MS
 import com.civdevops.binancedemo.domain.market.BINANCE_RATE_LIMIT_SAFETY_PERCENT
 
 /**
- * Global Binance rate-limit policy (spec §7.4), as pure state transitions. `BinanceGateway` (data
- * layer) holds the state, saves it with [RateLimitPersistence], and asks [admit] before every REST
- * call and every new WebSocket connection.
+ * Binance rate limit rules written as pure state changes. `BinanceGateway` holds the state, saves
+ * it with [RateLimitPersistence] and calls [admit] before every REST call and every new WebSocket.
  *
- * Rules:
- * - 429 cools down for `Retry-After` seconds (fallback 60 s); 418 bans (fallback 3 h).
- * - A cooldown is never shortened. A 418 escalates a 429 cooldown to a ban.
- * - Once the deadline passes, exactly one probe is admitted. Success reopens; failure doubles the
- *   cooldown (capped at [BINANCE_MAX_COOLDOWN_MS]).
- * - Nothing here is configurable at runtime (spec §3 #11).
+ * How it works:
+ * - 429 means cool down for `Retry-After` seconds (60 s if missing). 418 means banned (3 h if
+ *   missing).
+ * - A cooldown never gets shorter. A 418 during a 429 cooldown turns it into a ban.
+ * - When the deadline passes we let exactly one probe through. If it works we're open again, if not
+ *   the cooldown doubles (up to [BINANCE_MAX_COOLDOWN_MS]).
+ * - None of this can be changed at runtime.
  */
 object RateLimitPolicy {
     sealed interface Admission {
@@ -23,13 +23,13 @@ object RateLimitPolicy {
 
         data object AllowedAsProbe : Admission
 
-        /** [untilWall] is the cooldown end, or null while waiting for the probe. */
+        /** [untilWall] is when the cooldown ends, or null while we wait for the probe. */
         data class Rejected(val untilWall: Long?) : Admission
     }
 
     data class Decision(val admission: Admission, val state: RateLimitState)
 
-    /** `Retry-After` as a positive whole number of seconds, or null if missing or invalid. */
+    /** `Retry-After` in whole seconds, or null if it's missing or not a positive number. */
     fun parseRetryAfterSeconds(header: String?): Long? {
         val trimmed = header?.trim().orEmpty()
         if (trimmed.isEmpty() || !trimmed.all { it in '0'..'9' }) return null
@@ -76,8 +76,8 @@ object RateLimitPolicy {
         }
 
     /**
-     * When `X-MBX-USED-WEIGHT-1M` reaches the safety threshold, non-essential calls wait until the
-     * next minute. Returns that server-time instant, or null to send now.
+     * Once `X-MBX-USED-WEIGHT-1M` gets close to the limit, non essential calls wait for the next
+     * minute. Returns that time (server clock) or null if the call can go now.
      */
     fun deferUntil(kind: RequestKind, usedWeight: Int, weightLimit: Int, nowServerMillis: Long): Long? {
         if (kind != RequestKind.NON_ESSENTIAL) return null
@@ -101,7 +101,7 @@ object RateLimitPolicy {
             Decision(Admission.Rejected(null), state)
         }
 
-    /** Keeps the later deadline (never shortens) and escalates to a ban if either side is one. */
+    /** Keeps the later deadline and turns it into a ban if either side is a ban. */
     private fun extend(current: Deadline, banned: Boolean, requestedMs: Long, now: Now): RateLimitState =
         if (current.untilElapsed >= now.elapsed + requestedMs) {
             current.copy(banned = banned).toState()

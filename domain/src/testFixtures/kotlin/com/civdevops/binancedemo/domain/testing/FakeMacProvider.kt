@@ -6,24 +6,24 @@ import com.civdevops.binancedemo.domain.integrity.LedgerReader
 import com.civdevops.binancedemo.domain.integrity.MacProvider
 
 /**
- * A deterministic keyed hash for tests (not a real MAC). Every profile has a key by default, so two
- * instances agree until one of them calls [loseKey]. 64-bit FNV-1a, run twice with
- * different seeds, is enough to make any edited field change the output.
+ * Fake keyed hash for tests, not a real MAC. Every profile has a key by default so two instances
+ * agree until one calls [loseKey]. It's 64-bit FNV-1a run twice with different seeds, which is
+ * enough for any edited field to change the output.
  */
 class FakeMacProvider : MacProvider {
     private val generations = mutableMapOf<String, Int>()
     private val lost = mutableSetOf<String>()
 
-    /** Number of MACs computed, to show the order path does not do extra key work. */
+    /** How many MACs were computed, to check the order path isn't doing extra work. */
     var calls: Int = 0
         private set
 
-    /** A lost key comes back as a new key, so MACs made under the old one no longer verify. */
+    /** A lost key comes back as a new one, so old MACs stop matching. */
     override fun ensureKey(profileId: String) {
         if (lost.remove(profileId)) generations[profileId] = (generations[profileId] ?: 0) + 1
     }
 
-    /** Simulates app data cleared or the Keystore wiped. */
+    /** Like clearing app data or wiping the Keystore. */
     fun loseKey(profileId: String) {
         lost += profileId
     }
@@ -51,9 +51,8 @@ class FakeMacProvider : MacProvider {
     }
 }
 
-/** A sealer over a shared [FakeMacProvider]. */
 fun testSealer(macs: MacProvider = FakeMacProvider()): IntegritySealer = IntegritySealer(macs)
 
-/** A monitor that has nothing to verify (for tests that only need the order path's lock state). */
+/** Monitor with nothing to verify, for tests that only care about the lock state. */
 fun testMonitor(sealer: IntegritySealer = testSealer(), reader: LedgerReader = LedgerReader { null }) =
     IntegrityMonitor(reader, sealer)

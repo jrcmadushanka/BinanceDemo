@@ -5,8 +5,8 @@ import com.civdevops.binancedemo.domain.time.IdGenerator
 import com.civdevops.binancedemo.domain.time.WallClock
 
 /**
- * Controllable wall and monotonic clocks. [advance] moves both together, like real time passing;
- * [jumpWall] moves only the wall clock, like the user changing the device time.
+ * Fake wall and monotonic clocks. [advance] moves both like normal time passing, [jumpWall] only
+ * moves the wall clock like the user changing the phone's time.
  */
 class FakeClock(var wallMillis: Long = 1_764_500_000_000L, var elapsed: Long = 1_000_000L) :
     WallClock,

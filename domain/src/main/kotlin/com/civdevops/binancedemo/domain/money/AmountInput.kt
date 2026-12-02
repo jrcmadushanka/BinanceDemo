@@ -1,6 +1,6 @@
 package com.civdevops.binancedemo.domain.money
 
-/** Result of parsing an amount typed into the trade sheet (spec §6.6). */
+/** Result of parsing the amount typed in the trade sheet. */
 sealed interface AmountParse {
     data object Empty : AmountParse
     data object Invalid : AmountParse
@@ -9,12 +9,12 @@ sealed interface AmountParse {
 }
 
 /**
- * Amount input rules for the trade sheet (spec §6.6). The locale's decimal separator is passed in, so
- * this stays pure Kotlin (spec §4.4 rule 8).
+ * Rules for the trade sheet amount field. The decimal separator for the locale gets passed in so
+ * this stays plain Kotlin.
  *
- * - [sanitize] is lenient: it is applied to every edit and paste, and keeps only ASCII digits and the
- *   first decimal separator, truncating (never rounding) extra decimals.
- * - [parse] is strict: it validates exactly what the field holds before Review is enabled.
+ * - [sanitize] is forgiving: runs on every edit and paste, keeps only digits and the first decimal
+ *   separator, and cuts off (doesn't round) extra decimals.
+ * - [parse] is strict: checks exactly what's in the field before Review gets enabled.
  */
 object AmountInput {
 
@@ -56,7 +56,7 @@ object AmountInput {
 
             else -> {
                 val plain = "${integerPart.ifEmpty { "0" }}.${fractionPart.ifEmpty { "0" }}"
-                // Exact: the fraction length was checked above, so rescaling only pads zeros.
+                // Fraction length was already checked, so this only pads zeros.
                 AmountParse.Valid(decimal(plain).withScaleExact(maxDecimals))
             }
         }

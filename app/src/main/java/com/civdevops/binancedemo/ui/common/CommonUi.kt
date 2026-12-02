@@ -25,10 +25,10 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-/** The one money formatter for the screen tree (spec §10). Provided at the root. */
+/** Money formatter for the whole screen tree, provided at the root. */
 val LocalMoneyFormatter = staticCompositionLocalOf { MoneyFormatter(Locale.getDefault()) }
 
-/** Times in the device time zone and locale (spec §7.6 "Display"). */
+/** Time formatting in the device time zone and locale. */
 object TimeText {
     private val shortTime = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
     private val dateTime = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
@@ -40,7 +40,7 @@ object TimeText {
     fun dateTime(epochMillis: Long, zone: ZoneId = ZoneId.systemDefault()): String =
         dateTime.format(Instant.ofEpochMilli(epochMillis).atZone(zone))
 
-    /** Chart axis labels: compact 24 h time. */
+    /** Short 24h time for chart axis labels. */
     fun axis(epochMillis: Long, zone: ZoneId = ZoneId.systemDefault()): String =
         hourMinute.format(Instant.ofEpochMilli(epochMillis).atZone(zone))
 }
@@ -81,7 +81,7 @@ fun ConnectionChip(status: ConnectionStatus, modifier: Modifier = Modifier) {
 
 const val MARKET_BANNER_TAG = "market_banner"
 
-/** The offline / rate-limited banner shared by every screen (spec §6.4). Hidden when all is well. */
+/** Offline / rate limited banner used on every screen. Hidden when everything is fine. */
 @Composable
 fun MarketBanner(status: ConnectionStatus, modifier: Modifier = Modifier) {
     val text = when (status) {
@@ -105,8 +105,8 @@ fun MarketBanner(status: ConnectionStatus, modifier: Modifier = Modifier) {
 const val INTEGRITY_BANNER_TAG = "integrity_banner"
 
 /**
- * Shown while the ledger failed its integrity check (spec §9.4): trading is off, history stays
- * readable, and a reset (with its typed confirmation on the Portfolio tab) is the only way forward.
+ * Shown while the ledger failed its integrity check. Trading is off, history is still readable, and
+ * a reset (with the typed confirmation on the Portfolio tab) is the only way out.
  */
 @Composable
 fun IntegrityBanner(onReset: () -> Unit, modifier: Modifier = Modifier) {
@@ -131,7 +131,7 @@ fun IntegrityBanner(onReset: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** A typed order error as a user-facing message (spec §6.6). */
+/** Order error as a message for the user. */
 @Composable
 fun orderErrorMessage(error: OrderError): String = stringResource(
     when (error) {

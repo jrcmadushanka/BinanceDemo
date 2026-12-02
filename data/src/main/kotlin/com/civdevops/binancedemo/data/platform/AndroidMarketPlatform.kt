@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-/** Maps the default network's capabilities (spec §7.7). A VPN counts as a normal transport. */
+/** Maps the default network's capabilities. VPN counts as a normal network. */
 internal fun NetworkCapabilities.toNetworkStatus(): NetworkStatus = NetworkStatus(
     available = hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET),
     validated = hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED),
@@ -38,8 +38,8 @@ internal fun NetworkCapabilities.toNetworkStatus(): NetworkStatus = NetworkStatu
 )
 
 /**
- * `registerDefaultNetworkCallback` as a [StateFlow] (spec §7.7). Losing the default network is
- * reported at once, so the stream is suspended without waiting for a socket timeout.
+ * `registerDefaultNetworkCallback` as a [StateFlow]. Losing the network is reported right away so
+ * the stream stops without waiting for the socket to time out.
  */
 class AndroidConnectivityMonitor(context: Context, scope: CoroutineScope) : ConnectivityMonitor {
     private val manager = checkNotNull(context.getSystemService(ConnectivityManager::class.java))
@@ -62,7 +62,7 @@ class AndroidConnectivityMonitor(context: Context, scope: CoroutineScope) : Conn
         manager.activeNetwork?.let { manager.getNetworkCapabilities(it) }?.toNetworkStatus() ?: NetworkStatus.OFFLINE
 }
 
-/** Foreground = the process lifecycle is at least STARTED (`ProcessLifecycleOwner`, spec §7.5). */
+/** In the foreground means the process lifecycle is at least STARTED (`ProcessLifecycleOwner`). */
 class LifecycleAppForeground(lifecycle: Lifecycle, scope: CoroutineScope) : AppForeground {
     override val foreground: StateFlow<Boolean> = lifecycle.currentStateFlow
         .map { it.isAtLeast(Lifecycle.State.STARTED) }
@@ -70,8 +70,8 @@ class LifecycleAppForeground(lifecycle: Lifecycle, scope: CoroutineScope) : AppF
 }
 
 /**
- * Calls [onChange] when the user or the network changes the device clock (`ACTION_TIME_CHANGED`,
- * spec §7.6). The broadcast comes from the system, so a not-exported receiver gets it.
+ * Calls [onChange] when the device clock is changed (`ACTION_TIME_CHANGED`). It's a system
+ * broadcast so a non exported receiver still gets it.
  */
 class TimeChangeObserver(private val context: Context) {
     fun register(onChange: () -> Unit): BroadcastReceiver {

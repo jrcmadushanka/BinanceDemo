@@ -16,8 +16,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
- * Session and UI preferences in their own DataStore file (spec §6.2, §6.9). Profile ids are not
- * secret; balances and trades never live here.
+ * Session and UI prefs in their own DataStore file. Profile ids aren't secret, and balances or
+ * trades are never stored here.
  */
 class DataStoreSessionStore(private val store: DataStore<Preferences>) :
     SessionStore,
@@ -36,7 +36,7 @@ class DataStoreSessionStore(private val store: DataStore<Preferences>) :
         store.edit { it[DEMO] = profileId }
     }
 
-    /** An unknown stored value falls back to the default (dark). */
+    /** Unknown values fall back to dark. */
     override val themeMode: Flow<ThemeMode> = store.data
         .map { prefs -> ThemeMode.entries.firstOrNull { it.name == prefs[THEME] } ?: ThemeMode.DARK }
         .distinctUntilChanged()

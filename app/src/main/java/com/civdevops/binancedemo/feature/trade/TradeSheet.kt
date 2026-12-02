@@ -47,7 +47,7 @@ const val TRADE_DONE_TAG = "trade_done"
 const val TRADE_MESSAGE_TAG = "trade_message"
 const val TRADE_RECEIPT_TAG = "trade_receipt"
 
-/** The trade bottom sheet (spec §6.6): Edit → Review → Confirm → receipt. */
+/** Trade bottom sheet: Edit → Review → Confirm → receipt. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TradeSheet(viewModel: TradeViewModel) {
@@ -123,7 +123,7 @@ private fun EditStep(state: TradeUiState, viewModel: TradeViewModel) {
     ) { Text(stringResource(R.string.trade_review)) }
 }
 
-/** The live estimate, or why the order can't go ahead (spec §6.6). */
+/** Live estimate, or the reason the order can't go through. */
 @Composable
 private fun PreviewLine(state: TradeUiState) {
     val formatter = LocalMoneyFormatter.current

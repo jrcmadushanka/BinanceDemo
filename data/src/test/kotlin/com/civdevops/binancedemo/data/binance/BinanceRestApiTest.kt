@@ -123,7 +123,7 @@ class BinanceRestApiTest {
         api.exchangeInfo()
         assertEquals(1, http.count("/api/v3/exchangeInfo"))
 
-        // 6000 of 10000 is under the 80 % threshold, so a second non-essential call is not deferred.
+        // 6000 of 10000 is under 80%, so the second non essential call isn't delayed.
         api.ticker24h()
         val before = testScheduler.currentTime
         api.ticker24h()

@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.stateIn
 
 enum class HistoryFilter { ALL, BUY, SELL }
 
-/** Trades of one day, newest first (sticky date headers, spec §6.8). */
+/** Trades for one day, newest first. */
 data class TradeDay(val date: LocalDate, val trades: List<Trade>)
 
 data class HistoryUiState(
@@ -33,8 +33,8 @@ data class HistoryUiState(
 }
 
 /**
- * The ledger, newest first (spec §6.8). The domain port is a Flow of the profile's trades; the list
- * is grouped by day in the device time zone. Paging 3 is not used: see PROGRESS (deviation).
+ * Trade history, newest first, grouped by day in the device time zone. The list is small enough
+ * that we just use the Flow and don't need Paging.
  */
 @HiltViewModel
 class HistoryViewModel @Inject constructor(
@@ -68,7 +68,7 @@ class HistoryViewModel @Inject constructor(
         selectedId.value = tradeId
     }
 
-    /** Trades are grouped by the server-time day they executed, in the device time zone. */
+    /** Grouped by the day the trade executed (server time) in the device time zone. */
     private fun day(trade: Trade): LocalDate = Instant.ofEpochMilli(trade.executedAt).atZone(zone).toLocalDate()
 
     private companion object {
@@ -76,5 +76,4 @@ class HistoryViewModel @Inject constructor(
     }
 }
 
-/** Buy or sell label key, used by the row and the details. */
 val Trade.isBuy: Boolean get() = side == Side.BUY

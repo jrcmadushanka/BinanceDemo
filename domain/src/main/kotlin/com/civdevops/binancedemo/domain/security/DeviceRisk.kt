@@ -1,6 +1,9 @@
 package com.civdevops.binancedemo.domain.security
 
-/** A heuristic sign that the device or build is modified (spec §6.14). Easy to bypass by design. */
+/**
+ * Hints that the device or app might be modified. These are easy to get around, they're only a
+ * heads up.
+ */
 enum class RiskSignal {
     SU_BINARY,
     TEST_KEYS,
@@ -12,16 +15,17 @@ enum class RiskSignal {
 }
 
 /**
- * What the detector found once at cold start (spec §6.14). Inform only: nothing here changes trading or
- * sign-in, and nothing is sent anywhere.
+ * What the checks found at cold start. This is only for showing the user, it doesn't change trading
+ * or sign in and nothing gets sent anywhere.
  */
 data class DeviceRisk(val signals: Set<RiskSignal>) {
 
     /**
-     * The signals that earn the Home banner. An emulator normally also reports test keys, a debuggable
-     * system image and software-only keys, so on an emulator only a `su` binary or a debuggable release
-     * build does; the rest appear in Settings only, so reviewers on emulators are not nagged. A
-     * debugger attached is a developer's session and is listed in Settings only.
+     * Signals that are worth showing the Home banner for. Emulators usually report test keys, a
+     * debuggable system image and software only keys anyway, so on an emulator we only show the
+     * banner for a `su` binary or a debuggable release build. The others only show up in Settings
+     * so people testing on an emulator don't get nagged. An attached debugger is just a developer
+     * session, so Settings only too.
      */
     val bannerSignals: Set<RiskSignal>
         get() = signals intersect if (RiskSignal.EMULATOR in signals) EMULATOR_BANNER else DEVICE_BANNER
@@ -40,15 +44,15 @@ data class DeviceRisk(val signals: Set<RiskSignal>) {
     }
 }
 
-/** Runs the checks. Implementations must stay off the main thread and finish quickly (spec §6.14). */
+/** Runs the checks. Must run off the main thread and finish quickly. */
 fun interface DeviceRiskDetector {
     suspend fun detect(): DeviceRisk
 }
 
 object RiskBanner {
     /**
-     * Whether Home shows the banner: the flag is on, a banner signal is present, and the user has not
-     * dismissed it for this app version (spec §6.14: once per version after dismissal).
+     * Show the banner if the flag is on, there's a banner signal, and the user hasn't dismissed it
+     * for this app version yet.
      */
     fun visible(risk: DeviceRisk?, enabled: Boolean, dismissedVersion: Long?, appVersion: Long): Boolean =
         enabled && risk != null && risk.bannerSignals.isNotEmpty() && dismissedVersion != appVersion

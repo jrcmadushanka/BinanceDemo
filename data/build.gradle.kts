@@ -7,14 +7,14 @@ plugins {
 android {
     namespace = "com.civdevops.binancedemo.data"
 
-    // Database tests run twice: on Robolectric (unit gate, fast) and on a device's real SQLite.
+    // Database tests run twice: on Robolectric (quick) and on a real device's SQLite.
     sourceSets {
         getByName("test").kotlin.directories += "src/sharedTest/kotlin"
         getByName("androidTest").kotlin.directories += "src/sharedTest/kotlin"
     }
 }
 
-// Exported schemas live next to the module that owns the database (spec §8.2).
+// Room schemas are exported next to the module that owns the database.
 room {
     schemaDirectory("$projectDir/schemas")
 }
@@ -36,8 +36,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.core.ktx)
 
-    // Firebase is always on the classpath; Hilt only binds the adapters when the build has a
-    // google-services.json (spec §9.6), so a clean clone never initialises Firebase.
+    // Firebase is always on the classpath, but Hilt only binds the Firebase adapters when there's a
+    // google-services.json. So a fresh clone never starts Firebase.
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.config)

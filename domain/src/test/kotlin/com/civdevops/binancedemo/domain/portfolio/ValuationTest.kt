@@ -51,7 +51,7 @@ class ValuationTest {
 
     @Test
     fun snapshot_isDue_whenTheMonotonicClockWentBackwards() {
-        // A smaller elapsed value means a new boot; the old timestamp means nothing any more.
+        // A smaller elapsed value means the phone rebooted, so the old timestamp is useless.
         assertTrue(Valuation.isSnapshotDue(lastSavedElapsed = 50_000, nowElapsed = 2_000))
     }
 }

@@ -17,10 +17,7 @@ import com.civdevops.binancedemo.domain.time.ElapsedClock
 import com.civdevops.binancedemo.domain.trading.Quote
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/**
- * A market source the test drives (spec §11.3). It exists only in test source sets: users never see
- * fake prices (spec §3 #14).
- */
+/** Market feed that the test controls. It only exists in test code, real users never see fake prices. */
 class FakeMarketFeed(private val elapsed: ElapsedClock) : MarketRepository {
     override val quote = MutableStateFlow<Quote?>(null)
     override val candles = MutableStateFlow<List<Candle>>(emptyList())
@@ -39,14 +36,14 @@ class FakeMarketFeed(private val elapsed: ElapsedClock) : MarketRepository {
         retries++
     }
 
-    /** A fresh live price, stamped with the current monotonic time. */
+    /** Pushes a fresh live price stamped with the current monotonic time. */
     fun pushPrice(price: String) {
         stale.value = false
         streamState.value = StreamState.Live
         quote.value = Quote(Price.parse(price), nextAggId++, TRADE_TIME, elapsed.elapsedMillis())
     }
 
-    /** A quote older than the stale timeout, and the stale flag the stream would raise (U9). */
+    /** Pushes a quote older than the stale timeout and sets the stale flag like the stream would. */
     fun pushStaleQuote(price: String, ageMs: Long = STALE_AGE_MS) {
         quote.value = Quote(Price.parse(price), nextAggId++, TRADE_TIME, elapsed.elapsedMillis() - ageMs)
         stale.value = true
@@ -78,7 +75,7 @@ class FakeAppForeground(initial: Boolean = true) : AppForeground {
     override val foreground = MutableStateFlow(initial)
 }
 
-/** The splash probe, scripted. */
+/** Scripted splash probe. */
 class FakeStartupProbe(var result: ProbeResult = ProbeResult.Ok) : StartupProbe {
     var calls = 0
         private set

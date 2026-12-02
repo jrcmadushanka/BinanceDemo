@@ -10,7 +10,7 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 
-/** Firebase Auth failures → typed [AuthError] (spec §6.2). Kept out of the adapter so it is tested. */
+/** Maps Firebase Auth exceptions to [AuthError]. Kept separate from the repository so it can be unit tested. */
 object FirebaseAuthErrors {
 
     fun map(error: Throwable): AuthError = when (error) {
@@ -27,8 +27,8 @@ object FirebaseAuthErrors {
             else -> AuthError.USER_NOT_FOUND
         }
 
-        // With email-enumeration protection on, a wrong password and an unknown user both arrive as
-        // ERROR_INVALID_CREDENTIAL; the message never says which.
+        // With email enumeration protection on, a wrong password and an unknown user both come back
+        // as ERROR_INVALID_CREDENTIAL and there's no way to tell them apart.
         is FirebaseAuthInvalidCredentialsException -> when (error.errorCode) {
             "ERROR_INVALID_EMAIL" -> AuthError.INVALID_EMAIL
             else -> AuthError.INVALID_CREDENTIALS
@@ -50,7 +50,7 @@ object FirebaseAuthErrors {
         else -> AuthError.UNKNOWN
     }
 
-    /** The profile type from the user's linked providers: Google if Google is linked, else email. */
+    /** Google if the user has Google linked, otherwise email. */
     fun profileType(providerIds: List<String>): ProfileType =
         if (GOOGLE_PROVIDER in providerIds) ProfileType.GOOGLE else ProfileType.EMAIL
 

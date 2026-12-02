@@ -9,7 +9,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.rules.TestWatcher
 import org.junit.runner.Description
 
-/** Replaces `Dispatchers.Main` with a test dispatcher for ViewModel tests. */
+/** Swaps `Dispatchers.Main` for a test dispatcher in ViewModel tests. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainDispatcherRule(val testDispatcher: TestDispatcher = UnconfinedTestDispatcher()) : TestWatcher() {
     override fun starting(description: Description) = Dispatchers.setMain(testDispatcher)

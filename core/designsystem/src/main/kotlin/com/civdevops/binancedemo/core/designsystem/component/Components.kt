@@ -1,4 +1,4 @@
-@file:Suppress("MatchingDeclarationName") // Shared components; StatusTone is only their parameter.
+@file:Suppress("MatchingDeclarationName") // shared components, StatusTone is just a parameter type
 
 package com.civdevops.binancedemo.core.designsystem.component
 
@@ -24,16 +24,16 @@ import androidx.compose.ui.unit.dp
 import com.civdevops.binancedemo.core.designsystem.R
 import com.civdevops.binancedemo.core.designsystem.theme.LocalTradeColors
 
-/** How serious a status is; never shown by colour alone (the chip always has a label). */
+/** How serious a status is. Never shown by colour only, the chip always has a label too. */
 enum class StatusTone { POSITIVE, NEUTRAL, WARNING, NEGATIVE }
 
-/** The connection status chip (spec §10): a coloured dot and a label. */
+/** Connection status chip, a coloured dot and a label. */
 @Composable
 fun StatusChip(label: String, tone: StatusTone, modifier: Modifier = Modifier) {
     val color = toneColor(tone)
     Row(
         modifier
-            // One node for TalkBack: the label is the whole meaning; the dot is decoration.
+            // One node for TalkBack. The label says everything, the dot is just decoration.
             .semantics(mergeDescendants = true) {}
             .background(color.copy(alpha = 0.15f), RoundedCornerShape(50))
             .padding(horizontal = 10.dp, vertical = 4.dp),
@@ -53,7 +53,7 @@ fun toneColor(tone: StatusTone): Color = when (tone) {
     StatusTone.NEUTRAL -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
-/** Up/down direction: an arrow plus colour, so it never relies on colour alone (spec §1.3). */
+/** Up/down shown with an arrow and colour, so it doesn't depend on colour alone. */
 @Composable
 fun DirectionIcon(up: Boolean, description: String?, modifier: Modifier = Modifier) {
     val colors = LocalTradeColors.current
@@ -65,7 +65,7 @@ fun DirectionIcon(up: Boolean, description: String?, modifier: Modifier = Modifi
     )
 }
 
-/** Text with an explicit spoken description, e.g. a price read as "Bitcoin price $65,210.45, up". */
+/** Text with its own spoken description, e.g. a price read out as "Bitcoin price $65,210.45, up". */
 @Composable
 fun DescribedText(
     text: String,

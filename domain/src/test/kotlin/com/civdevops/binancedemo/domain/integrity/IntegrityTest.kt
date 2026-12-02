@@ -25,7 +25,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Spec §9.4 and the Phase 6 tamper cases, on the real order path over an in-memory store. */
+/** Tamper tests that run through the real order path, using an in-memory store. */
 class IntegrityTest {
 
     private val clock = FakeClock()
@@ -54,7 +54,7 @@ class IntegrityTest {
     private suspend fun sell(qty: String, id: String) =
         placeOrder(PlaceOrderCommand(P, id, OrderRequest.Sell(Btc.parse(qty)), quote()))
 
-    /** Seeds and places three trades: buy, buy, sell. */
+    /** Seeds the wallet and makes three trades: buy, buy, sell. */
     private suspend fun ledgerOfThree() {
         seed()
         assertTrue(buy("1000.00", "o-1") is OrderResult.Filled)
@@ -144,7 +144,8 @@ class IntegrityTest {
         val oldWallet = store.wallets.getValue(P)
         val oldSeal = store.seal(P)
         buy("1000.00", "o-2")
-        // The attacker restores the old wallet row (with its then-valid seal) but leaves the ledger.
+        // Put back an old wallet row (with its seal that was valid back then) but keep the newer
+        // trades.
         store.tamperWallet(oldWallet)
 
         assertNotNull(oldSeal)
@@ -192,7 +193,7 @@ class IntegrityTest {
 
     @Test
     fun aConsistentlyResealedButImpossibleTrade_failsTheReplay() = runTest {
-        // Only someone with the key could do this; it shows the replay checks before/after balances too.
+        // You'd need the key to do this. Shows that replay also checks the before/after balances.
         ledgerOfThree()
         store.tamperTrades { trades ->
             var prev: String? = null

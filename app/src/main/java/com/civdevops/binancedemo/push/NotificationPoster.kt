@@ -23,16 +23,16 @@ import com.civdevops.binancedemo.domain.trading.Side
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Posts notifications (spec §6.10). Every one is `VISIBILITY_PRIVATE` with a public version that has
- * no amounts, and its tap is an explicit, immutable intent to [MainActivity] carrying only an
- * allowlisted route; the activity still sends it through the auth gate. The permission is checked at
- * the moment of posting, never cached.
+ * Posts notifications. Each one is `VISIBILITY_PRIVATE` with a public version that has no amounts.
+ * The tap is an explicit, immutable intent to [MainActivity] with only an allowlisted route, and
+ * the activity still makes the user sign in first. We check the permission right when posting,
+ * never cached.
  */
 class NotificationPoster(private val context: Context, private val formatter: MoneyFormatter) : TradeNotifier {
 
     private val ids = AtomicInteger(FIRST_ID)
 
-    /** Creates the four channels; safe to call on every start. */
+    /** Creates the four channels. Fine to call on every start. */
     fun createChannels() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -46,7 +46,7 @@ class NotificationPoster(private val context: Context, private val formatter: Mo
         show(build(notification.channel, notification.title, notification.body, notification.route, public))
     }
 
-    /** The local receipt (spec §6.10): amounts only in the private version. */
+    /** Local trade receipt. Amounts only go in the private version. */
     override fun tradeFilled(fill: Fill) {
         val title = context.getString(
             if (fill.side == Side.BUY) R.string.notification_trade_bought else R.string.notification_trade_sold,
@@ -100,7 +100,7 @@ class NotificationPoster(private val context: Context, private val formatter: Mo
         } catch (
             @Suppress("SwallowedException") e: SecurityException,
         ) {
-            // The permission was revoked between the check and the call; nothing to show.
+            // Permission got revoked between the check and the call, nothing to do.
         }
     }
 

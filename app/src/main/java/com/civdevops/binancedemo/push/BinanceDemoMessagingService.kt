@@ -13,10 +13,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * FCM (spec §6.10). A message only ever becomes a notification: payloads never trade or change a
- * balance. The installation id stays on the device (there is no backend) and is logged in debug builds
- * only, so a test device can be targeted.
- * Not exported: FCM delivers through its own receiver.
+ * FCM service. A message only ever turns into a notification, it can't trade or change a balance.
+ * The installation id stays on the device (we have no backend) and is only logged in debug builds
+ * so we can target a test device. Not exported, FCM delivers through its own receiver.
  */
 @AndroidEntryPoint
 class BinanceDemoMessagingService : FirebaseMessagingService() {

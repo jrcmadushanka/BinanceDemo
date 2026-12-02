@@ -5,8 +5,8 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-// Room schema v1 (spec §8.2). Money columns hold the canonical plain string at the type's fixed scale
-// (USD 2 dp, BTC 8 dp, price 2 dp), so MAC input is deterministic (spec §9.4).
+// Room schema v1. Money columns store the plain string at a fixed scale (USD 2 dp, BTC 8 dp, price
+// 2 dp) so the MAC input is always the same for the same value.
 
 @Entity(tableName = "profile")
 data class ProfileEntity(
@@ -33,7 +33,7 @@ data class WalletEntity(
     val usd: String,
     val btc: String,
     val version: Long,
-    /** Integrity seal (spec §9.4), filled from Phase 6. */
+    /** Integrity seal for the wallet row. */
     val seal: String?,
     val updatedAt: Long,
 )
@@ -55,7 +55,7 @@ data class WalletEntity(
 )
 data class TradeEntity(
     @PrimaryKey(autoGenerate = true) val sequence: Long = 0,
-    /** The `clientOrderId`. UNIQUE is the database backstop for idempotency (spec §4.3). */
+    /** The `clientOrderId`. It's UNIQUE so the database also stops the same order being saved twice. */
     val id: String,
     val profileId: String,
     val side: String,
@@ -71,7 +71,7 @@ data class TradeEntity(
     val quoteTime: Long,
     val executedAt: Long,
     val clockSynced: Boolean,
-    /** MAC chain (spec §9.4), filled from Phase 6. */
+    /** MAC of the previous trade, links the chain. */
     val prevMac: String?,
     val mac: String?,
 )

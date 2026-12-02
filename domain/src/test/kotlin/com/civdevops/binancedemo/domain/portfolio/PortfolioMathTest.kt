@@ -53,7 +53,7 @@ class PortfolioMathTest {
 
     @Test
     fun theBtcValue_roundsDownToTheCent_likeASell() {
-        // 0.00012345 × 65,432.10 = 8.0775927... → $8.07, never $8.08.
+        // 0.00012345 × 65,432.10 = 8.0775927... → $8.07, not $8.08.
         val wallet = Wallet("p", Usd.parse("100.00"), Btc.parse("0.00012345"), 1)
 
         val summary = PortfolioMath.summary(wallet, Price.parse("65432.10"), initial, emptyList())
@@ -94,7 +94,7 @@ class PortfolioMathTest {
     @Test
     fun averageEntry_usesAverageCost_andSellsKeepIt() {
         val trades = listOf(
-            // newest first, as the repository returns them
+            // newest first, same as the repository
             trade(Side.SELL, "70000.00", "0.01", "700.00", 3),
             trade(Side.BUY, "50000.00", "0.02", "1000.00", 2),
             trade(Side.BUY, "60000.00", "0.02", "1200.00", 1),
@@ -107,7 +107,7 @@ class PortfolioMathTest {
             trades,
         )
 
-        // (1200 + 1000) / 0.04 = 55,000; selling a quarter keeps the average.
+        // (1200 + 1000) / 0.04 = 55,000. Selling a quarter shouldn't change the average.
         assertEquals(Price.parse("55000.00"), summary.averageEntry)
     }
 

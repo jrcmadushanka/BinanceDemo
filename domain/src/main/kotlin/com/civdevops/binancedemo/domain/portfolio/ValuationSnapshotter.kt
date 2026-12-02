@@ -9,15 +9,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
 /**
- * Saves the portfolio value while the price is live, at most every [VALUATION_SNAPSHOT_INTERVAL_MS]
- * (spec §8.2), so a cold start can show "last known" before the first quote arrives.
+ * Saves the portfolio value every [VALUATION_SNAPSHOT_INTERVAL_MS] while the price is live, so a
+ * cold start has a "last known" value to show before the first quote.
  */
 class ValuationSnapshotter(
     private val repository: ValuationRepository,
     private val elapsed: ElapsedClock,
     private val serverClock: WallClock,
 ) {
-    /** Runs until cancelled (sign-out cancels it). */
+    /** Runs until it's cancelled (sign out does that). */
     suspend fun track(profileId: String, wallet: Flow<Wallet?>, quote: Flow<Quote?>, stale: Flow<Boolean>) {
         var lastSaved: Long? = null
         combine(wallet, quote, stale) { w, q, s -> Triple(w, q, s) }.collect { (w, q, isStale) ->
@@ -38,7 +38,7 @@ class ValuationSnapshotter(
     } catch (
         @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
     ) {
-        // A snapshot is a convenience: a failed write is retried on the next tick, never surfaced.
+        // Not a big deal if this fails, we just try again on the next tick.
         false
     }
 }

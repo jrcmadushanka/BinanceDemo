@@ -56,15 +56,12 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 
-/** The plaintext DataStore for the rate-limit cooldown and the clock sync (no financial data). */
+/** Plain DataStore for the rate limit cooldown and clock sync. No money data in it. */
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
 annotation class MarketStateStore
 
-/**
- * Which database to open: the SQLCipher database (X1, spec §6.12). Instrumented tests replace this
- * module with an in-memory database.
- */
+/** Which database to open (the SQLCipher one). Instrumented tests replace this with an in-memory database. */
 @Module
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
@@ -79,7 +76,7 @@ object DatabaseModule {
         return EncryptedDatabaseFactory(context, passphrases)
     }
 
-    /** The ledger MAC keys (spec §9.4). Tests replace this module, so they never touch the Keystore. */
+    /** Ledger MAC keys. Tests replace this module so they don't touch the Keystore. */
     @Provides
     @Singleton
     fun provideMacProvider(): MacProvider = KeystoreMacProvider()
@@ -89,7 +86,7 @@ object DatabaseModule {
 @InstallIn(SingletonComponent::class)
 object PersistenceModule {
 
-    /** Opened by startup step 1 (spec §6.1), off the main thread; stores wait until it is open. */
+    /** Opened during startup off the main thread. Stores wait until it's open. */
     @Provides
     @Singleton
     fun provideDatabaseHolder(factory: DatabaseFactory, @IoDispatcher io: CoroutineDispatcher): DatabaseHolder =
@@ -137,8 +134,8 @@ object PersistenceModule {
 }
 
 /**
- * The cooldown and clock-sync DataStore (one file per process). Instrumented UI tests replace this
- * module: each test builds a new Hilt component, and two DataStores on one file must never be active.
+ * DataStore for the cooldown and clock sync (one file per process). UI tests replace this module,
+ * because each test makes a new Hilt component and two DataStores on the same file can't be active.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -155,7 +152,7 @@ object MarketStateStoreModule {
     }
 }
 
-/** Ledger sealing (spec §9.4): the sealer over the bound [MacProvider], and the reader for the full check. */
+/** Ledger sealing: the sealer using the bound [MacProvider], and the reader for the full check. */
 @Module
 @InstallIn(SingletonComponent::class)
 object IntegrityModule {
@@ -184,7 +181,7 @@ object PlatformModule {
         AndroidBootCounter(context.contentResolver)
 }
 
-/** The session and UI preferences DataStore. UI tests replace this module with an in-memory store. */
+/** Session and UI prefs DataStore. UI tests replace this with an in-memory store. */
 @Module
 @InstallIn(SingletonComponent::class)
 object SessionModule {

@@ -20,7 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Spec §6.12 failure handling: every open failure is a recovery state; nothing resets silently. */
+/** Every open failure should end up as a recovery state, nothing gets reset quietly. */
 @RunWith(RobolectricTestRunner::class)
 class DatabaseHolderTest {
 

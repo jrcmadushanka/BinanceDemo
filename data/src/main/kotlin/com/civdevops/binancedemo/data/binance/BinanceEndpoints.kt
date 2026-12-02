@@ -9,10 +9,10 @@ import kotlinx.coroutines.flow.updateAndGet
 
 const val BINANCE_SYMBOL = "BTCUSDT"
 
-/** The combined stream path (spec §7.3): one connection for quote, candle and 24 h stats. */
+/** Combined stream, so one connection gives us the price, candles and 24h stats. */
 const val BINANCE_STREAM_PATH = "/stream?streams=btcusdt@aggTrade/btcusdt@kline_1m/btcusdt@ticker"
 
-/** The REST allowlist (spec §7.2). A request can only be built for one of these. */
+/** REST endpoints we're allowed to call. You can't build a request for anything else. */
 enum class BinanceEndpoint(val path: String, val weight: Int) {
     PING("/api/v3/ping", 1),
     TIME("/api/v3/time", 1),
@@ -22,22 +22,22 @@ enum class BinanceEndpoint(val path: String, val weight: Int) {
 }
 
 /**
- * One allowed GET. The constructor is private: the factories below are the whole allowlist, and the
- * symbol is always set (without it `ticker/24hr` weighs 80).
+ * One allowed GET request. The constructor is private so the factory functions below are the only
+ * way to make one. The symbol is always set because `ticker/24hr` without it costs 80 weight.
  */
 class BinanceRequest private constructor(
     val endpoint: BinanceEndpoint,
     val kind: RequestKind,
     private val params: List<Pair<String, String>>,
 ) {
-    /** Path and query, e.g. `/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=200`. */
+    /** Path plus query, e.g. `/api/v3/klines?symbol=BTCUSDT&interval=1m&limit=200`. */
     val target: String = if (params.isEmpty()) {
         endpoint.path
     } else {
         endpoint.path + params.joinToString("&", prefix = "?") { (key, value) -> "$key=$value" }
     }
 
-    /** The value of query parameter [name], or null when the request has none. */
+    /** Value of query param [name], or null. */
     fun param(name: String): String? = params.firstOrNull { it.first == name }?.second
 
     override fun equals(other: Any?): Boolean = other is BinanceRequest && other.target == target && other.kind == kind
@@ -49,13 +49,13 @@ class BinanceRequest private constructor(
     companion object {
         fun ping() = BinanceRequest(BinanceEndpoint.PING, RequestKind.ESSENTIAL, emptyList())
 
-        /** Server time. As a [RequestKind.PROBE] it is the single request allowed after a cooldown. */
+        /** Server time. When sent as [RequestKind.PROBE] it's the one request allowed after a cooldown. */
         fun time(kind: RequestKind = RequestKind.ESSENTIAL) = BinanceRequest(BinanceEndpoint.TIME, kind, emptyList())
 
         fun exchangeInfo() =
             BinanceRequest(BinanceEndpoint.EXCHANGE_INFO, RequestKind.NON_ESSENTIAL, listOf("symbol" to BINANCE_SYMBOL))
 
-        /** Chart history; with [startTime] it is the gap backfill. Always essential (spec §7.4). */
+        /** Chart history. With [startTime] it fills a gap. Always essential. */
         fun klines(interval: CandleInterval, limit: Int, startTime: Long? = null): BinanceRequest {
             require(limit in 1..MAX_KLINES_LIMIT) { "limit must be 1..$MAX_KLINES_LIMIT, was $limit" }
             val params = buildList {
@@ -70,21 +70,21 @@ class BinanceRequest private constructor(
         fun ticker24h() =
             BinanceRequest(BinanceEndpoint.TICKER_24H, RequestKind.NON_ESSENTIAL, listOf("symbol" to BINANCE_SYMBOL))
 
-        /** Binance's maximum klines page. */
+        /** Max page size Binance allows for klines. */
         const val MAX_KLINES_LIMIT = 1_000
     }
 }
 
 /**
- * The network allowlist (spec §9.2): HTTPS to the Binance hosts, on the allowlisted REST paths and
- * the stream path only. WebSocket URLs are checked in their HTTP form (`wss` → `https`), which is how
- * the handshake is sent. A second line of defence behind [BinanceRequest]'s private constructor.
+ * Network allowlist: HTTPS to the Binance hosts, only on the allowed REST paths and the stream
+ * path. WebSocket URLs get checked as https (that's how OkHttp sends the handshake). This is a
+ * backup check, [BinanceRequest]'s private constructor should already stop anything else.
  */
 class BinanceAllowlist(hosts: List<BinanceHost> = BinanceHosts.DEFAULT) {
     private val origins: Set<String> = hosts.flatMap { listOf(it.rest, it.ws) }.map(::httpOrigin).toSet()
     private val paths: Set<String> = BinanceEndpoint.entries.map { it.path }.toSet() + STREAM_PATH
 
-    /** [scheme] as OkHttp reports it (`https` for a `wss` handshake); [port] is the effective port. */
+    /** [scheme] is what OkHttp reports (`https` for a `wss` handshake), [port] is the actual port. */
     fun allows(scheme: String, host: String, port: Int, path: String): Boolean =
         "$scheme://$host:$port" in origins && path in paths
 
@@ -104,13 +104,13 @@ class BinanceAllowlist(hosts: List<BinanceHost> = BinanceHosts.DEFAULT) {
     }
 }
 
-/** A REST host and the WebSocket host that belongs with it. */
+/** A REST host and its matching WebSocket host. */
 data class BinanceHost(val rest: String, val ws: String)
 
 /**
- * The host pair in use (spec §7.1). It starts on the market-data hosts and moves to the next pair
- * only after a connection-level failure. It never moves back during the session and is never
- * changed because of 429, 418, 403 or 451.
+ * Which host pair we're using. Starts on the market data hosts and only moves to the next pair when
+ * a connection fails. It never goes back during the session, and 429, 418, 403 or 451 don't move
+ * it.
  */
 class BinanceHosts(private val hosts: List<BinanceHost> = DEFAULT) {
     init {
@@ -120,12 +120,12 @@ class BinanceHosts(private val hosts: List<BinanceHost> = DEFAULT) {
 
     private val currentHost = MutableStateFlow(hosts.first())
 
-    /** Shown in Settings → Diagnostics. */
+    /** Shown in Settings > Diagnostics. */
     val current: StateFlow<BinanceHost> = currentHost.asStateFlow()
 
     /**
-     * Called after [failed] could not be reached. Moves to the next pair if [failed] is still the
-     * current one and another exists. Returns true if the caller should try again on [current].
+     * Call this when [failed] couldn't be reached. Moves to the next pair if [failed] is still the
+     * current one and there is a next one. Returns true if the caller should retry on [current].
      */
     fun failover(failed: BinanceHost): Boolean {
         val now = currentHost.updateAndGet { host ->

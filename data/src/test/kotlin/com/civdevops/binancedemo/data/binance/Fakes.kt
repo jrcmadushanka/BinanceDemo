@@ -21,7 +21,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestCoroutineScheduler
 
-/** Wall and monotonic time driven by the coroutine test scheduler, so `delay` and the clocks agree. */
+/** Wall and monotonic time driven by the test scheduler, so `delay` and the clocks line up. */
 class VirtualClock(private val scheduler: TestCoroutineScheduler, private val wallBase: Long = WALL_BASE) :
     WallClock,
     ElapsedClock {
@@ -59,9 +59,9 @@ class InMemoryCooldownStore(var stored: PersistedCooldown? = null) : CooldownSto
 }
 
 /**
- * Scripted HTTP. Each URL path (no query) has a queue of answers; the last answer repeats. An answer
- * is a response or a [TransportFailure] to throw. [gate] holds a request until completed, to test
- * concurrency and single-flight.
+ * Scripted HTTP. Each path (without query) has a queue of answers and the last one repeats. An
+ * answer is either a response or a [TransportFailure] to throw. [gate] holds a request until it's
+ * completed, so we can test concurrency and request sharing.
  */
 class FakeHttp : HttpTransport {
     sealed interface Answer {
@@ -82,7 +82,7 @@ class FakeHttp : HttpTransport {
         answers.getOrPut(path) { ArrayDeque() }.addLast(Answer.Respond(code, body, headers))
     }
 
-    /** Forgets every answer scripted for [path]. */
+    /** Drops all answers queued for [path]. */
     fun clear(path: String) {
         answers.remove(path)
     }
@@ -113,7 +113,7 @@ class FakeHttp : HttpTransport {
     }
 }
 
-/** Sockets the test drives by hand. */
+/** Sockets that the test controls by hand. */
 class FakeSockets : WebSocketTransport {
     inner class Socket(val url: String, val listener: SocketListener) : SocketHandle {
         var closed = false
@@ -156,7 +156,7 @@ class InMemoryCandleCache(initial: List<Candle> = emptyList()) : CandleCache {
     }
 }
 
-/** A REST klines body with one flat candle per open time. */
+/** REST klines body with one flat candle per open time. */
 fun klinesBody(vararg openTimes: Long): String = openTimes.joinToString(",", "[", "]") {
     """[$it,"100.00","100.00","100.00","100.00","1",${it + 59_999}]"""
 }

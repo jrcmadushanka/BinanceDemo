@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Remote Config in-app defaults (spec §6.11): the complete flag list. A build without Firebase uses
-     exactly these values. Accounting, security and rate-limit rules are never configurable here. -->
+<!-- Default values for Remote Config. Builds without Firebase just use these. Accounting, security
+     and rate limit logic is never controlled from here. -->
 <defaultsMap>
     <entry>
         <key>PING_BINANCE_ON_START</key>

@@ -12,9 +12,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.tasks.await
 
 /**
- * Firebase Remote Config (spec §6.11). A thin adapter: it publishes only the values that came from
- * the server; the XML defaults and the validation are applied by `RemoteConfigRepository`. Real-time
- * updates are activated as they arrive, so a console change lands without a restart.
+ * Firebase Remote Config. It only exposes values that came from the server, the XML defaults and
+ * validation are handled in `RemoteConfigRepository`. Real time updates get activated as soon as
+ * they arrive, so changing a value in the console doesn't need an app restart.
  */
 class FirebaseConfigSource(private val minimumFetchIntervalSeconds: Long) : ConfigSource {
 
@@ -53,7 +53,8 @@ class FirebaseConfigSource(private val minimumFetchIntervalSeconds: Long) : Conf
                     remoteConfig.activate().addOnSuccessListener { publish() }
                 }
 
-                // A failed real-time connection keeps the active values; the next start fetches again.
+                // If the real time connection fails we keep the current values and fetch again next
+                // start.
                 override fun onError(error: FirebaseRemoteConfigException) = Unit
             },
         )

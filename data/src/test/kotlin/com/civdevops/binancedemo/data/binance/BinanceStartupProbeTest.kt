@@ -12,7 +12,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Spec §6.1 probe classification. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class BinanceStartupProbeTest {
 

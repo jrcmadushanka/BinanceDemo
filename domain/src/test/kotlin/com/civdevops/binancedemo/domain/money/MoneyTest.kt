@@ -66,7 +66,7 @@ class MoneyTest {
 
     @Test
     fun price_isTwoDecimals_andAcceptsBinanceEightDecimalStrings() {
-        // Binance sends prices like "65210.45000000"; the BTCUSDT tick size is 0.01.
+        // Binance sends prices like "65210.45000000", the BTCUSDT tick size is 0.01.
         assertEquals("65210.45", Price.parse("65210.45000000").toPlain())
         assertEquals("65210.40", Price.parse("65210.4").toPlain())
         assertTrue(Price.parse("0.01").isPositive)

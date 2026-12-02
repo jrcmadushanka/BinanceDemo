@@ -1,12 +1,12 @@
 package com.civdevops.binancedemo.domain.money
 
 /*
- * Fixed-scale money types (spec §3 #2). Values are always held at their type's scale, and
- * construction never rounds: excess precision throws ArithmeticException. Rounding happens only in
- * TradingEngine, where the house-favouring rules of spec §3 #3 apply.
+ * Money types with a fixed number of decimals. Creating one never rounds, too many decimals throws
+ * ArithmeticException. The only place that rounds is TradingEngine, and it always rounds in favour
+ * of the house.
  */
 
-/** US dollars at 2 decimal places. The UI always says USD, never USDT (A1). */
+/** US dollars, 2 decimals. We always show it as USD, not USDT. */
 @JvmInline
 value class Usd private constructor(val value: Decimal) : Comparable<Usd> {
     operator fun plus(other: Usd): Usd = Usd(value + other.value)
@@ -26,7 +26,7 @@ value class Usd private constructor(val value: Decimal) : Comparable<Usd> {
     }
 }
 
-/** Bitcoin at 8 decimal places (1 satoshi = 0.00000001 BTC). */
+/** Bitcoin, 8 decimals (1 sat = 0.00000001 BTC). */
 @JvmInline
 value class Btc private constructor(val value: Decimal) : Comparable<Btc> {
     operator fun plus(other: Btc): Btc = Btc(value + other.value)
@@ -47,7 +47,7 @@ value class Btc private constructor(val value: Decimal) : Comparable<Btc> {
     }
 }
 
-/** BTC/USD price at 2 decimal places (the BTCUSDT tick size is 0.01). */
+/** BTC/USD price, 2 decimals (BTCUSDT tick size is 0.01). */
 @JvmInline
 value class Price private constructor(val value: Decimal) : Comparable<Price> {
     override fun compareTo(other: Price): Int = value.compareTo(other.value)

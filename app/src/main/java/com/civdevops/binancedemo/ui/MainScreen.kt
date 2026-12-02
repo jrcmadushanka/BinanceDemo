@@ -57,7 +57,7 @@ import com.civdevops.binancedemo.ui.common.MarketBanner
 
 const val SETTINGS_BUTTON_TAG = "settings_button"
 
-/** The signed-in app: top bar, shared banner, four tabs and the trade sheet (spec §1.2 P1). */
+/** The main app once signed in: top bar, shared banner, four tabs and the trade sheet. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(profile: Profile, pendingRoute: DeepLinkRoute? = null, onRouteHandled: () -> Unit = {}) {
@@ -147,7 +147,7 @@ fun MainScreen(profile: Profile, pendingRoute: DeepLinkRoute? = null, onRouteHan
     TradeSheet(tradeViewModel)
 }
 
-/** The allowlisted routes map onto the tabs (spec §6.10). */
+/** Maps the allowed routes to tabs. */
 private fun DeepLinkRoute.toNavKey(): NavKey = when (this) {
     DeepLinkRoute.HOME -> HomeRoute
     DeepLinkRoute.HISTORY -> HistoryRoute

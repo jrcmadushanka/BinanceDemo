@@ -25,11 +25,11 @@ class BinanceDemoApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // Restores the cooldown and the clock sync, then starts the single market stream (spec §7.4–§7.6).
+        // Restore the cooldown and clock sync, then start the market stream.
         marketStartup.start()
         timeChanges.register { marketStartup.onDeviceTimeChanged() }
         notifications.createChannels()
-        // Registers with FCM only while ENABLE_PUSH_NOTIFICATIONS is on (spec §6.10).
+        // Only registers with FCM while ENABLE_PUSH_NOTIFICATIONS is on.
         push.start()
     }
 }

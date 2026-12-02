@@ -27,9 +27,9 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 
 /**
- * Firebase or local bindings (spec §9.6): `BuildConfig.FIREBASE_ENABLED` is true only when the build
- * had an `app/google-services.json`. Without it the app is demo-only with the XML defaults, and no
- * Firebase class is ever touched. UI tests replace [AuthModule] and [ConfigModule] with fakes.
+ * Picks Firebase or local bindings. `BuildConfig.FIREBASE_ENABLED` is only true when the build had
+ * an `app/google-services.json`. Without it the app is demo only with the XML defaults and never
+ * touches a Firebase class. UI tests replace [AuthModule] and [ConfigModule] with fakes.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -49,7 +49,7 @@ object AuthModule {
 @Module
 @InstallIn(SingletonComponent::class)
 object ConfigModule {
-    /** Debug builds fetch often so console changes can be tried at once; release keeps Firebase's guidance. */
+    /** Debug fetches often so console changes show up quickly. Release uses Firebase's recommended interval. */
     private const val DEBUG_FETCH_INTERVAL_SECONDS = 60L
     private const val RELEASE_FETCH_INTERVAL_SECONDS = 3_600L
 

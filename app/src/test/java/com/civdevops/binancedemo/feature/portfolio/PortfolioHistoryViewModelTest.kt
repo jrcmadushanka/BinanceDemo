@@ -26,7 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** Spec §6.13 ViewModel: ranges, header change, empty state with Retry, cache-only label, scrubbing. */
+/** Ranges, header change, empty state with Retry, cache only label and scrubbing. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PortfolioHistoryViewModelTest {
 
@@ -100,7 +100,7 @@ class PortfolioHistoryViewModelTest {
         val vm = viewModel()
         val state = collecting(vm.state)
 
-        // 9,000 USD + 0.02 BTC × 55,000 = 10,100: +100.00 (+1.00 %) since the 10,000 seed.
+        // 9,000 USD + 0.02 BTC × 55,000 = 10,100, so +100.00 (+1.00%) since the 10,000 start.
         assertEquals(Usd.parse("100.00"), state.value.change?.amount)
         assertEquals(decimal("1.00"), state.value.change?.percent)
         assertEquals(HistoryRange.DAY to createdAt, requests.last())

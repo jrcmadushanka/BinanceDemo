@@ -14,8 +14,8 @@ import com.civdevops.binancedemo.domain.trading.Side
 import com.civdevops.binancedemo.domain.trading.Trade
 import com.civdevops.binancedemo.domain.trading.Wallet
 
-// Row <-> domain mapping. Parsing is strict: a stored amount with the wrong scale throws instead of
-// being rounded, because it means the row was not written by this app.
+// Entity <-> domain mapping. Parsing is strict, an amount with the wrong scale throws instead of
+// being rounded because it means this app didn't write that row.
 
 internal fun ProfileEntity.toDomain() = Profile(
     id = id,
@@ -53,7 +53,7 @@ internal fun TradeEntity.toDomain() = Trade(
     mac = mac,
 )
 
-/** The row for [Trade]; a non-zero sequence is ignored so the database assigns it. */
+/** Row for [Trade]. A non-zero sequence is ignored so the database can assign it. */
 internal fun Trade.toEntity() = TradeEntity(
     id = id,
     profileId = profileId,

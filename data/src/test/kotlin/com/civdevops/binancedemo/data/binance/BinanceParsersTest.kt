@@ -9,7 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Spec §11.1 message parsers. Frames follow the shapes in the Binance spot docs (web-socket-streams.md). */
+/** Messages are shaped like the examples in the Binance spot docs (web-socket-streams.md). */
 class BinanceParsersTest {
 
     @Test
@@ -181,7 +181,7 @@ class BinanceParsersTest {
     }
 }
 
-/** Combined-stream frames shaped like the Binance spot docs. */
+/** Combined stream messages copied from the Binance docs format. */
 object Frames {
     fun aggTrade(price: String = "65000.00", id: Long = 1, time: Long = 1_000, symbol: String = "BTCUSDT") =
         """{"stream":"btcusdt@aggTrade","data":{"e":"aggTrade","E":$time,"s":"$symbol","a":$id,""" +

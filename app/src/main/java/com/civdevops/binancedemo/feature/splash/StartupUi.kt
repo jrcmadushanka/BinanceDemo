@@ -41,7 +41,7 @@ fun probeMessage(result: ProbeResult): String = when (result) {
     } ?: stringResource(R.string.warning_rate_limited)
 }
 
-/** The non-blocking startup warning (spec §6.1): Retry (respects the cooldown) or Continue. */
+/** Startup warning sheet with Retry (respects the cooldown) or Continue. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StartupWarningSheet(warning: ProbeResult, retrying: Boolean, onRetry: () -> Unit, onContinue: () -> Unit) {

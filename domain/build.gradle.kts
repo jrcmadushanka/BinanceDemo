@@ -1,4 +1,4 @@
-// Pure Kotlin. KMP-readiness rules (spec §4.4): no DI annotations, no java.* outside domain/money.
+// Plain Kotlin module. No DI annotations here and no java.* imports outside domain/money.
 plugins {
     alias(libs.plugins.binancedemo.jvm.library)
     `java-test-fixtures`
@@ -14,9 +14,9 @@ dependencies {
     testImplementation(libs.konsist)
 }
 
-// The Konsist architecture tests read source text across the whole project, so every Kotlin source
-// file is a test input. Without this, an import-only change (same bytecode) or a change in another
-// module leaves :domain:test "up to date" and the boundary rules never re-run.
+// The Konsist tests read the source of every module, so all Kotlin files count as inputs. Otherwise
+// an import only change (or a change in another module) would leave :domain:test "up to date" and
+// the architecture rules wouldn't run again.
 tasks.test {
     inputs.files(
         fileTree(rootDir) {
@@ -26,7 +26,7 @@ tasks.test {
     ).withPropertyName("konsistSources").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
-// Spec §11.5: :domain alone must reach 95% line coverage.
+// The domain module needs at least 95% line coverage.
 kover {
     reports {
         variant("unit") {

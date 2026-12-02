@@ -11,10 +11,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Spec §6.12 unit tests: wrap/unwrap through a fake KeyProvider; the array is zeroed after use. */
+/** Wrap/unwrap through a fake KeyProvider, and the array gets zeroed after use. */
 class PassphraseStoreTest {
 
-    /** Real AES-GCM in software, standing in for the Keystore. */
+    /** Software AES-GCM standing in for the Keystore. */
     private class SoftwareKeyProvider : KeyProvider {
         var key: SecretKey? = null
 

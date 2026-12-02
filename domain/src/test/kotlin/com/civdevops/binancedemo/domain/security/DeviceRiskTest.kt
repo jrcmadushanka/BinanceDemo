@@ -12,7 +12,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Spec §6.14: which signal combinations show the Home banner and which stay in Settings. */
+/** Which signal combos show the Home banner and which ones only show up in Settings. */
 class DeviceRiskTest {
 
     private fun banner(vararg signals: RiskSignal) = DeviceRisk(signals.toSet()).bannerSignals

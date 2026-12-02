@@ -10,18 +10,18 @@ import org.gradle.kotlin.dsl.configure
 import org.gradle.kotlin.dsl.withType
 
 /**
- * Detekt + Kover for every module. Spotless and the Kover coverage gates are configured once in
- * the root build.
+ * Detekt and Kover for every module. Spotless and the coverage rules are set up once in the root
+ * build.
  *
- * Detekt 1.23.x is compiled against an older Kotlin (`detektKotlin` in the catalog); its own
- * classpath is pinned to that version so the project's newer Kotlin does not leak into it.
+ * Detekt 1.23.x is built with an older Kotlin (`detektKotlin` in the catalog), so its classpath is
+ * pinned to that version to stop our newer Kotlin from leaking in.
  */
 internal fun Project.configureQuality(android: Boolean) {
     pluginManager.apply(libs.pluginId("detekt"))
     pluginManager.apply(libs.pluginId("kover"))
 
-    // "unit" = debug unit tests on Android modules, the jvm target on pure Kotlin modules.
-    // The root project aggregates it into koverVerifyUnit / koverHtmlReportUnit.
+    // "unit" means debug unit tests on Android modules and the jvm target on plain Kotlin modules.
+    // The root project combines them into koverVerifyUnit / koverHtmlReportUnit.
     extensions.configure<KoverProjectExtension> {
         currentProject {
             createVariant("unit") {
@@ -30,9 +30,9 @@ internal fun Project.configureQuality(android: Boolean) {
         }
     }
 
-    // AGP registers unit-test source sets for every Android module. Modules legitimately have no
-    // JVM tests until their phase lands (e.g. :data before Phase 2), so Gradle 9's "no tests
-    // discovered" failure is off for Android modules only. The Kover gate still catches gaps.
+    // AGP adds unit test source sets to every Android module, even ones that don't have JVM tests,
+    // so we turn off Gradle 9's "no tests discovered" failure for Android modules. Kover still
+    // catches missing coverage.
     if (android) {
         tasks.withType<Test>().configureEach { failOnNoDiscoveredTests.set(false) }
     }
@@ -44,7 +44,8 @@ internal fun Project.configureQuality(android: Boolean) {
         }
     }
 
-    // Detekt defaults its jvmTarget to the Gradle daemon JVM (25), which detekt 1.23 rejects.
+    // Detekt uses the Gradle daemon JVM (25) as jvmTarget by default, and detekt 1.23 doesn't
+    // accept that.
     tasks.withType<Detekt>().configureEach { jvmTarget = JAVA_VERSION.toString() }
     tasks.withType<DetektCreateBaselineTask>().configureEach { jvmTarget = JAVA_VERSION.toString() }
 

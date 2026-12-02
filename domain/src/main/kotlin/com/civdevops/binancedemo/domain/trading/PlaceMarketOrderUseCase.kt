@@ -13,17 +13,18 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * The order path (spec §8.3). Orders are serialised by a [Mutex]; each one runs in a single store
- * transaction in the spec §3 #5 order: `clientOrderId` lookup → wallet → engine (gates and balance) →
- * versioned wallet write → trade insert. A repeated `clientOrderId` returns the original fill before
- * any gate is checked, so a retry never trades twice and never fails because the quote has aged.
+ * Places a market order. Orders run one at a time behind a [Mutex], and each one is a single store
+ * transaction: look up `clientOrderId`, load wallet, run the engine (checks and balance), write the
+ * wallet with a version check, insert the trade. If the `clientOrderId` was already used we return
+ * the original fill before checking anything else, so a retry can't trade twice or fail because the
+ * quote got old in the meantime.
  *
- * Any storage failure rolls the transaction back and becomes [OrderError.Persistence]. The valuation
- * snapshot is written after the commit; if that write fails, the order still stands.
+ * If storage fails the transaction rolls back and we return [OrderError.Persistence]. The valuation
+ * snapshot is saved after the commit, if that fails the order still counts.
  *
- * Integrity (spec §9.4): a profile the [integrity] monitor has locked cannot trade; inside the
- * transaction the wallet seal is checked before the engine runs, and a failure locks the profile.
- * A fill chains the trade MAC onto the previous one and re-seals the wallet in the same transaction.
+ * Integrity: a profile that [integrity] has locked can't trade. Inside the transaction we check the
+ * wallet seal before running the engine and lock the profile if it fails. A fill chains its MAC
+ * onto the previous trade and re-seals the wallet in the same transaction.
  */
 @Suppress("LongParameterList")
 class PlaceMarketOrderUseCase(
@@ -47,7 +48,7 @@ class PlaceMarketOrderUseCase(
         } catch (e: CancellationException) {
             throw e
         } catch (@Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception) {
-            // Rolled back. The cause is a storage fault the user can only retry; it is reported as a type.
+            // Rolled back. It's a storage problem so all the user can do is retry.
             Outcome.Done(OrderResult.Rejected(OrderError.Persistence))
         }
         if (outcome is Outcome.NewTrade) saveValuation(outcome.trade)
@@ -114,7 +115,7 @@ class PlaceMarketOrderUseCase(
         val mac = sealer.tradeMac(unsealed, prevMac)
         val seal = mac?.let { sealer.walletSeal(fill.walletAfter, it) }
         if (seal == null) {
-            // The key vanished between the check and the write: nothing is written.
+            // Key disappeared between the check and the write, so don't write anything.
             return Outcome.Locked(OrderResult.Rejected(OrderError.IntegrityLocked), IntegrityFailure.KEY_MISSING)
         }
         check(updateWallet(fill.walletAfter, expectedVersion = wallet.version, seal = seal)) {
@@ -147,7 +148,8 @@ class PlaceMarketOrderUseCase(
         } catch (e: CancellationException) {
             throw e
         } catch (@Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception) {
-            // The trade is committed; a missing snapshot only means "last known value" is older.
+            // The trade is already saved, a missing snapshot just means "last known value" is a bit
+            // older.
         }
     }
 }

@@ -5,8 +5,8 @@ import org.gradle.api.Project
 import org.gradle.kotlin.dsl.dependencies
 
 /**
- * Hilt via KSP for Android modules. Never apply to `:domain` (KMP-readiness rule 1).
- * Modules that add Robolectric Hilt tests also declare testImplementation/kspTest for hilt-android-testing.
+ * Hilt with KSP for Android modules. Don't apply it to `:domain`. Modules with Robolectric Hilt
+ * tests also need testImplementation/kspTest for hilt-android-testing.
  */
 class HiltConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) = with(target) {

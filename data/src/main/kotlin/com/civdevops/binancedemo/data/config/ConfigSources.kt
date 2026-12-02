@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.xmlpull.v1.XmlPullParser
 
-/** Reads `res/xml/remote_config_defaults.xml` (`<entry><key/><value/></entry>`) into raw values. */
+/** Reads `res/xml/remote_config_defaults.xml` (`<entry><key/><value/></entry>`) into a map. */
 object XmlDefaults {
 
     fun read(context: Context): Map<String, String> {
@@ -54,7 +54,7 @@ object XmlDefaults {
     private const val VALUE = "value"
 }
 
-/** Builds without Firebase (spec §9.6): nothing remote is ever activated, so the XML defaults apply. */
+/** For builds without Firebase. Nothing remote ever gets activated so the XML defaults are used. */
 class XmlDefaultsConfigSource : ConfigSource {
     private val state = MutableStateFlow<Map<String, String>>(emptyMap())
     override val activated: StateFlow<Map<String, String>> = state.asStateFlow()

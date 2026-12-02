@@ -9,7 +9,7 @@ class AmountInputTest {
     private val deDe = ','
     private val frFr = ','
 
-    // --- parse (strict: what the Review button validates) ---
+    // parse (strict, what the Review button checks)
 
     @Test
     fun parse_empty_isEmpty() {
@@ -73,7 +73,7 @@ class AmountInputTest {
         assertEquals(AmountParse.Valid(decimal("5")), AmountInput.parse("5", enUs, maxDecimals = 0))
     }
 
-    // --- sanitize (lenient: what the text field keeps while typing or pasting) ---
+    // sanitize (lenient, what the field keeps while typing or pasting)
 
     @Test
     fun sanitize_pastedTextWithSpacesAndLetters_keepsDigitsAndOneSeparator() {
@@ -113,7 +113,8 @@ class AmountInputTest {
         assertEquals("", AmountInput.sanitize("abc", enUs, maxDecimals = 2))
         assertEquals(".", AmountInput.sanitize(".", enUs, maxDecimals = 2))
         assertEquals("0", AmountInput.sanitize("0", enUs, maxDecimals = 2))
-        // Exponent notation loses its meaning once letters are stripped; parse() rejects the raw form.
+        // "1e5" doesn't mean anything once the letter is stripped. parse() rejects the raw value
+        // anyway.
         assertEquals("15", AmountInput.sanitize("1e5", enUs, maxDecimals = 2))
     }
 

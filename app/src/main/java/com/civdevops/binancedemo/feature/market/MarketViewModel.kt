@@ -16,13 +16,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
-/** The chart's states (spec §6.5). */
 sealed interface ChartState {
     data object Loading : ChartState
 
     data class Data(val candles: List<Candle>, val cached: Boolean) : ChartState
 
-    /** No candles and no way to load them now; Retry is offered. */
+    /** No candles and no way to load them right now, so we show Retry. */
     data object Error : ChartState
 }
 
@@ -51,7 +50,7 @@ class MarketViewModel @Inject constructor(private val market: MarketRepository, 
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), MarketUiState())
 
-    /** Error state's Retry: reconnect and reload history now; the gateway still applies any cooldown. */
+    /** Retry button: reconnect and reload history now. The gateway still respects any cooldown. */
     fun retry() = market.retry()
 
     private fun chartState(candles: List<Candle>, status: ConnectionStatus): ChartState = when {

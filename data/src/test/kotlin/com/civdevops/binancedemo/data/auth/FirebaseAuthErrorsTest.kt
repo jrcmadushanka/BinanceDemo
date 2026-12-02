@@ -15,7 +15,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Spec §6.2: wrong password, user not found, email in use, network, too many requests. */
 @RunWith(RobolectricTestRunner::class)
 class FirebaseAuthErrorsTest {
 

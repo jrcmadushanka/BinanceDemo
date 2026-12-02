@@ -22,9 +22,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Spec §11.1 property test, 10,000 runs per property with a fixed seed so any failure reproduces.
- * Orders are sized as a fraction of the current balance (0–130%), so the runs mix fills,
- * insufficient-balance and below-minimum rejections.
+ * Property tests, 10,000 runs each with a fixed seed so failures can be reproduced. Order sizes are
+ * a fraction of the current balance (0 to 130%) so we get a mix of fills, not enough balance and
+ * below minimum rejections.
  */
 @OptIn(ExperimentalKotest::class)
 class TradingEnginePropertyTest {
@@ -74,7 +74,7 @@ class TradingEnginePropertyTest {
                         fills += result.fill
                     }
 
-                    // A rejection changes nothing: the wallet is carried forward untouched.
+                    // Rejected orders don't change anything, the wallet just carries over.
                     is OrderResult.Rejected -> Unit
                 }
             }
@@ -85,8 +85,8 @@ class TradingEnginePropertyTest {
     }
 
     /**
-     * Spec §3 #3: a buy pays at least the exact value `qty × price` and a sell receives at most it,
-     * each by less than one cent.
+     * A buy pays at least the exact `qty × price` and a sell gets at most that, and the difference
+     * is always less than one cent.
      */
     private fun assertRoundingFavoursTheHouse(fill: Fill) {
         val exact = fill.qty.value.multiply(fill.price.value)
@@ -112,7 +112,8 @@ class TradingEnginePropertyTest {
                 val usdEnd = when (sold) {
                     is OrderResult.Filled -> sold.fill.walletAfter.usd
 
-                    // Dust worth under $1 cannot be sold; the USD already spent is not recovered.
+                    // Dust worth less than $1 can't be sold, so the USD already spent doesn't come
+                    // back.
                     is OrderResult.Rejected -> afterBuy.usd
                 }
                 assertTrue("usd_end $usdEnd > usd_start ${start.usd}", usdEnd <= start.usd)

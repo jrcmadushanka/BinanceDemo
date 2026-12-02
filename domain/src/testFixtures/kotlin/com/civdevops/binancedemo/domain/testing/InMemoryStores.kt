@@ -18,10 +18,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * A [TradeStore] with SQLite-like semantics: one writer at a time, and a block that throws leaves no
- * trace. [failInsertTrade] makes the next trade insert throw after the wallet write, to prove rollback.
- * [putWallet] and [reset] seal the wallet with [sealer], like the Room seed and reset; the 	amper
- * functions change rows without re-sealing, like a raw SQL edit.
+ * [TradeStore] that acts like SQLite: one writer at a time and nothing is kept if the block throws.
+ * [failInsertTrade] makes the next trade insert throw after the wallet was written, to test
+ * rollback. [putWallet] and [reset] seal the wallet with [sealer] like the Room store does. The
+ * tamper functions change rows without re-sealing, like someone editing the database by hand.
  */
 class InMemoryTradeStore(val sealer: IntegritySealer = testSealer()) : TradeStore {
 
@@ -36,7 +36,6 @@ class InMemoryTradeStore(val sealer: IntegritySealer = testSealer()) : TradeStor
 
     var failInsertTrade: Boolean = false
 
-    /** Number of transactions that committed. */
     var commits: Int = 0
         private set
 
@@ -50,19 +49,19 @@ class InMemoryTradeStore(val sealer: IntegritySealer = testSealer()) : TradeStor
             s.copy(wallets = s.wallets + (wallet.profileId to wallet), seals = s.seals + (wallet.profileId to seal))
     }
 
-    /** Replaces the wallet row and keeps the old seal. */
+    /** Replaces the wallet row but keeps the old seal. */
     fun tamperWallet(wallet: Wallet) {
         state.value = state.value.copy(wallets = state.value.wallets + (wallet.profileId to wallet))
     }
 
-    /** Rewrites the stored ledger (all profiles, by sequence) without touching MACs or seals. */
+    /** Rewrites the stored trades (all profiles, by sequence) without touching MACs or seals. */
     fun tamperTrades(transform: (List<Trade>) -> List<Trade>) {
         state.value = state.value.copy(trades = transform(state.value.trades))
     }
 
     fun seal(profileId: String): String? = state.value.seals[profileId]
 
-    /** The ledger as [com.civdevops.binancedemo.domain.integrity.LedgerReader] reads it. */
+    /** The ledger the same way [com.civdevops.binancedemo.domain.integrity.LedgerReader] would read it. */
     fun ledger(profileId: String, initialUsd: Usd): LedgerSnapshot? {
         val s = state.value
         val wallet = s.wallets[profileId] ?: return null
@@ -75,11 +74,11 @@ class InMemoryTradeStore(val sealer: IntegritySealer = testSealer()) : TradeStor
 
     fun observeWallet(profileId: String): Flow<Wallet?> = state.map { it.wallets[profileId] }
 
-    /** The profile's trades, newest first, like the Room store. */
+    /** Trades for the profile, newest first like Room. */
     fun observeTrades(profileId: String): Flow<List<Trade>> =
         state.map { s -> s.trades.filter { it.profileId == profileId }.sortedByDescending { it.sequence } }
 
-    /** Clears the profile's trades and restores [usd], bumping the wallet version (a reset). */
+    /** Clears the trades and sets [usd] back, bumping the wallet version (same as a reset). */
     fun reset(profileId: String, usd: Usd): Boolean {
         val s = state.value
         val wallet = s.wallets[profileId] ?: return false

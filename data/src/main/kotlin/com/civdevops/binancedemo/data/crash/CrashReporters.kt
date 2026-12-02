@@ -6,8 +6,9 @@ import com.civdevops.binancedemo.domain.diagnostics.Redactor
 import com.google.firebase.crashlytics.FirebaseCrashlytics
 
 /**
- * A copy of [original] whose messages are redacted down the cause chain, with the same stack traces.
- * Crash reports name the exception type and where it happened, never amounts, emails or tokens.
+ * Copy of [original] with the messages redacted all the way down the cause chain, but the same
+ * stack traces. Crash reports still show the exception type and where it happened, just no amounts,
+ * emails or tokens.
  */
 class RedactedException(original: Throwable) :
     RuntimeException(
@@ -19,7 +20,7 @@ class RedactedException(original: Throwable) :
     }
 }
 
-/** Crashlytics with redacted output (spec §1.2 P14). Bound only in builds with Firebase. */
+/** Crashlytics with redacted output. Only used in builds with Firebase. */
 class CrashlyticsReporter : CrashReporter {
     private val crashlytics: FirebaseCrashlytics get() = FirebaseCrashlytics.getInstance()
 
@@ -28,7 +29,7 @@ class CrashlyticsReporter : CrashReporter {
     override fun recordNonFatal(error: Throwable) = crashlytics.recordException(RedactedException(error))
 }
 
-/** Builds without Firebase: redacted Logcat only. */
+/** No Firebase, so just redacted Logcat. */
 class LogcatReporter : CrashReporter {
     override fun log(message: String) {
         Log.i(TAG, Redactor.redact(message))

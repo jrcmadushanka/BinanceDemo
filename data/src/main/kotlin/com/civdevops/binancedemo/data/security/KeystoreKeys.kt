@@ -13,8 +13,8 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Android Keystore AES-256-GCM key [alias] (spec §6.12): no user authentication, StrongBox when the
- * device has it. The key material never leaves the secure hardware.
+ * AES-256-GCM key in the Android Keystore under [alias]. No user auth needed, and it uses StrongBox
+ * when the device has it. The key never leaves the secure hardware.
  */
 class KeystoreKeyProvider(private val alias: String = DB_WRAP_KEY) : KeyProvider {
 
@@ -76,7 +76,7 @@ class KeystoreKeyProvider(private val alias: String = DB_WRAP_KEY) : KeyProvider
     }
 }
 
-/** The wrapped passphrase file in `noBackupFilesDir`, so it never goes to a backup (spec §9.3). */
+/** The wrapped passphrase file, kept in `noBackupFilesDir` so it never ends up in a backup. */
 class NoBackupSecretFile(private val file: File) : SecretFile {
     override fun read(): ByteArray? = if (file.exists()) file.readBytes() else null
 
@@ -95,5 +95,5 @@ class NoBackupSecretFile(private val file: File) : SecretFile {
     }
 }
 
-/** `SecureRandom` bytes for the passphrase. */
+/** Random bytes from `SecureRandom` for the passphrase. */
 fun secureRandomBytes(size: Int): ByteArray = ByteArray(size).also { SecureRandom().nextBytes(it) }

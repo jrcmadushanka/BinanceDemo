@@ -18,9 +18,9 @@ android {
         testInstrumentationRunner = "com.civdevops.binancedemo.core.testing.HiltTestRunner"
     }
 
-    // Release signing (spec §9.5): from the gitignored keystore.properties when it exists (the owner's
-    // machine, or CI from secrets). Without it, release is signed with the debug key so a clean clone
-    // can still build and install it; that APK is for local testing only, never distributed.
+    // Release signing reads the gitignored keystore.properties if it's there (my machine, or CI
+    // from secrets). Without it release is signed with the debug key so a fresh clone can still
+    // build and install it. That APK is only for local testing, don't share it.
     val keystoreFile = rootProject.file("keystore.properties")
     if (keystoreFile.exists()) {
         val keystore = Properties().apply { keystoreFile.inputStream().use(::load) }
@@ -34,7 +34,8 @@ android {
 
     buildTypes {
         release {
-            // R8 full mode (the AGP 9 default), resource shrinking and proguard-android-optimize.txt.
+            // R8 full mode (default in AGP 9), resource shrinking and
+            // proguard-android-optimize.txt.
             optimization {
                 enable = true
             }
@@ -44,7 +45,7 @@ android {
         }
     }
 
-    // UI scenario tests (spec §11.3) run twice: on Robolectric (unit gate) and on a device.
+    // UI tests run twice: on Robolectric and on a device.
     sourceSets {
         getByName("test").kotlin.directories += "src/sharedTest/kotlin"
         getByName("androidTest").kotlin.directories += "src/sharedTest/kotlin"

@@ -139,7 +139,7 @@ private fun Line(label: String, value: String) {
     }
 }
 
-/** Email verification is optional (spec §6.2): it never gates trading. */
+/** Verifying the email is optional and doesn't block trading. */
 @Composable
 private fun EmailVerificationRow(verification: EmailVerification, onResend: () -> Unit) {
     val status = if (verification.verified) R.string.settings_email_verified else R.string.settings_email_unverified
@@ -158,7 +158,7 @@ private fun EmailVerificationRow(verification: EmailVerification, onResend: () -
     }
 }
 
-/** Settings → Security (spec §6.14): device risk signals, shown whatever the banner flag says. */
+/** Settings > Security. Shows the device risk signals no matter what the banner flag is. */
 @Composable
 private fun SecuritySection(viewModel: DeviceRiskViewModel = hiltViewModel()) {
     val risk by viewModel.state.collectAsStateWithLifecycle()
@@ -167,8 +167,8 @@ private fun SecuritySection(viewModel: DeviceRiskViewModel = hiltViewModel()) {
 }
 
 /**
- * Notification preferences per channel (spec §6.9) live in the system settings, which already offer
- * a switch for each of the four channels.
+ * Per channel notification settings are in the system settings, which already has a switch for each
+ * of the four channels, so we just link there.
  */
 @Composable
 private fun NotificationsSection() {

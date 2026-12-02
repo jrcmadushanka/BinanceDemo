@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** Connection diagnostics (spec §6.9): host in use, cooldown, server-clock offset, dropped frames. */
+/** Connection info: host in use, cooldown, server clock offset and dropped messages. */
 data class Diagnostics(
     val restHost: String = "",
     val status: ConnectionStatus = ConnectionStatus.Connecting,
@@ -37,23 +37,20 @@ data class Diagnostics(
     val droppedFrames: Long = 0,
 )
 
-/** Email verification for an email account (spec §6.2): optional, never needed to trade. */
+/** Email verification for email accounts. Optional, you don't need it to trade. */
 data class EmailVerification(val verified: Boolean, val sent: Boolean = false, val sending: Boolean = false)
 
 data class SettingsUiState(
     val profile: Profile? = null,
-    /** Null for the demo and Google profiles. */
+    /** Null for demo and Google profiles. */
     val verification: EmailVerification? = null,
     val theme: ThemeMode = ThemeMode.DARK,
     val diagnostics: Diagnostics = Diagnostics(),
 )
 
-/**
- * Settings (spec §6.9), Phase 4 scope: profile and sign out, theme, diagnostics and the paper-trading
- * disclaimer. Security info and notification preferences arrive with Phases 5–6.
- */
+/** Settings: profile and sign out, theme, email verification, diagnostics and the paper trading disclaimer. */
 @HiltViewModel
-@Suppress("LongParameterList") // injected: session, auth, settings and the diagnostics sources
+@Suppress("LongParameterList") // session, auth, settings and the diagnostics sources
 class SettingsViewModel @Inject constructor(
     private val session: SessionManager,
     private val uiSettings: UiSettingsStore,
@@ -86,7 +83,7 @@ class SettingsViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), SettingsUiState())
 
     init {
-        // Reload once per email profile, so a link clicked in the mail app shows as verified.
+        // Reload once per email profile so a link clicked in the mail app shows up as verified.
         viewModelScope.launch {
             session.activeProfile.filterNotNull().distinctUntilChangedBy { it.id }.collect { profile ->
                 verification.value = if (profile.type == ProfileType.EMAIL) {
@@ -112,7 +109,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { uiSettings.setThemeMode(mode) }
     }
 
-    /** Signs out; data stays on the device (spec §6.2). */
+    /** Signs out. The data stays on the device. */
     fun signOut() {
         viewModelScope.launch { session.signOut() }
     }

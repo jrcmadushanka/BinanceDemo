@@ -32,15 +32,15 @@ private val LightColors = lightColorScheme(
     onSurfaceVariant = SlateDark,
 )
 
-/** Buy/sell colours for the active theme. */
+/** Buy/sell colours for the current theme. */
 @Immutable
 data class TradeColors(val buy: Color, val sell: Color)
 
 val LocalTradeColors = staticCompositionLocalOf { TradeColors(buy = BuyGreenDark, sell = SellRedDark) }
 
 /**
- * BinanceDemo theme. Dark is the default (spec §10). The Settings theme choice (System/Light/Dark)
- * arrives in Phase 4 and passes [darkTheme] in. Dynamic colour is off so price colours stay consistent.
+ * App theme, dark by default. The theme setting (System/Light/Dark) is passed in as [darkTheme].
+ * Dynamic colour is off so the price colours always look the same.
  */
 @Composable
 fun BinanceDemoTheme(darkTheme: Boolean = true, content: @Composable () -> Unit) {

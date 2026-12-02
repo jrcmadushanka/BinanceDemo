@@ -14,7 +14,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.hilt.testing.TestInstallIn
 import javax.inject.Singleton
 
-/** Instrumented tests use a fresh in-memory database (spec §11.3). */
+/** UI tests get a fresh in-memory database. */
 @Module
 @TestInstallIn(components = [SingletonComponent::class], replaces = [DatabaseModule::class])
 object InMemoryDatabaseModule {
@@ -24,7 +24,7 @@ object InMemoryDatabaseModule {
         Room.inMemoryDatabaseBuilder(context, BinanceDemoDatabase::class.java).build()
     }
 
-    /** Robolectric has no Android Keystore; the ledger seal logic is the same with a fake key. */
+    /** Robolectric has no Keystore. The seal logic is the same with a fake key anyway. */
     @Provides
     @Singleton
     fun provideMacProvider(): MacProvider = FakeMacProvider()

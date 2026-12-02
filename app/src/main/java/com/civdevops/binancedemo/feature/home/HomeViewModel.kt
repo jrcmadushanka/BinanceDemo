@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 
-/** Which way the price last moved, for the up/down flash (spec §6.4). */
+/** Which way the price moved last, for the up/down flash. */
 enum class PriceMove { UP, DOWN, NONE }
 
 data class HomeUiState(
@@ -40,7 +40,7 @@ data class HomeUiState(
     val status: ConnectionStatus = ConnectionStatus.Connecting,
     val wallet: Wallet? = null,
     val summary: PortfolioSummary? = null,
-    /** The saved valuation, shown as "Last known" when the price is not live. */
+    /** Saved value, shown as "Last known" when the price isn't live. */
     val lastKnown: ValuationSnapshot? = null,
     val price: Price? = null,
     val move: PriceMove = PriceMove.NONE,

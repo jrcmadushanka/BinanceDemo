@@ -12,9 +12,9 @@ import java.text.DecimalFormatSymbols
 import java.util.Locale
 
 /**
- * The one formatter for money on screen (spec §10): `$` with the locale's grouping and 2 dp, BTC
- * always with 8 dp, signed percentages. Values arrive at their fixed scale, so nothing is rounded here.
- * The quote currency is always shown as USD (spec A1).
+ * Formats all money on screen: `$` with the locale's grouping and 2 dp, BTC always with 8 dp, and
+ * signed percentages. Values already come in at their fixed scale so nothing gets rounded here. The
+ * quote currency is always shown as USD.
  */
 class MoneyFormatter(locale: Locale) {
 
@@ -29,7 +29,7 @@ class MoneyFormatter(locale: Locale) {
 
     fun price(price: Price): String = money(price.value)
 
-    /** "+$200.00" for gains, "-$200.00" for losses, "$0.00" when flat. */
+    /** "+$200.00" for a gain, "-$200.00" for a loss, "$0.00" when flat. */
     fun signedUsd(amount: Usd): String = (if (amount.isPositive) "+" else "") + money(amount.value)
 
     fun btc(amount: Btc): String = "${eightDecimals.format(amount.value)} $BTC"
@@ -39,7 +39,7 @@ class MoneyFormatter(locale: Locale) {
         return "$sign${twoDecimals.format(value)}%"
     }
 
-    /** A value for an editable field: no grouping, the locale's decimal separator, [decimals] places. */
+    /** Value for an editable field: no grouping, the locale's decimal separator, [decimals] places. */
     fun plain(value: Decimal, decimals: Int): String {
         val pattern = if (decimals == 0) "0" else "0." + "0".repeat(decimals)
         return format(pattern).format(value)
@@ -51,7 +51,7 @@ class MoneyFormatter(locale: Locale) {
     }
 
     private fun format(pattern: String) = DecimalFormat(pattern, symbols).apply {
-        // Inputs are already at their scale; DOWN only guards against a caller passing more digits.
+        // Inputs are already at the right scale, DOWN is just in case a caller passes extra digits.
         roundingMode = RoundingMode.DOWN
         isGroupingUsed = pattern.contains(',')
     }

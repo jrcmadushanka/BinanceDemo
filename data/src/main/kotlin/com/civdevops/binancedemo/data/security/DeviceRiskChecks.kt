@@ -6,12 +6,12 @@ import com.civdevops.binancedemo.domain.security.RiskSignal
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
-/** What the device risk checks read (spec §6.14). The Android implementation is a thin wrapper. */
+/** What the device risk checks look at. The Android version is just a thin wrapper. */
 interface SystemProbe {
     fun fileExists(path: String): Boolean
     val buildTags: String?
 
-    /** `Build.TYPE`: `userdebug` and `eng` images run with `ro.debuggable=1`. */
+    /** `Build.TYPE`. `userdebug` and `eng` images run with `ro.debuggable=1`. */
     val buildType: String?
     val fingerprint: String
     val model: String
@@ -21,13 +21,13 @@ interface SystemProbe {
     val appDebuggable: Boolean
     val debuggerConnected: Boolean
 
-    /** Null if it could not be determined (no key yet, or the Keystore did not answer). */
+    /** Null if we couldn't tell (no key yet, or the Keystore didn't answer). */
     val keysHardwareBacked: Boolean?
 }
 
 /**
- * Heuristic checks (spec §6.14): file existence and build properties only. No package queries, no
- * native code, nothing sent anywhere.
+ * Simple heuristic checks, only file existence and build properties. No package queries, no native
+ * code and nothing gets sent anywhere.
  */
 class DeviceRiskChecks(private val probe: SystemProbe, private val io: CoroutineDispatcher) : DeviceRiskDetector {
 

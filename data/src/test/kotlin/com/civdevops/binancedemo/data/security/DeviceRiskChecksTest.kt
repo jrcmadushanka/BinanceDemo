@@ -7,10 +7,10 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Spec §6.14: each signal from a fake [SystemProbe]. */
+/** Each risk signal using a fake [SystemProbe]. */
 class DeviceRiskChecksTest {
 
-    /** A clean retail phone; each test changes one property. */
+    /** A normal clean phone, each test changes one thing. */
     private data class FakeProbe(
         val files: Set<String> = emptySet(),
         override val buildTags: String? = "release-keys",

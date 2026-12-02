@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** The reset dialog (spec §6.7): the user must type the confirmation word. */
+/** Reset dialog, the user has to type the confirmation word. */
 data class ResetDialog(val typed: String = "", val running: Boolean = false) {
     val confirmed: Boolean get() = typed.trim().equals(RESET_WORD, ignoreCase = false)
 
@@ -39,7 +39,7 @@ data class ResetDialog(val typed: String = "", val running: Boolean = false) {
 data class PortfolioUiState(
     val loading: Boolean = true,
     val wallet: Wallet? = null,
-    /** The profile's stored starting balance, restored by a reset (spec §6.7). */
+    /** Starting balance of the profile, a reset goes back to this. */
     val initialUsd: Usd? = null,
     val summary: PortfolioSummary? = null,
     val status: ConnectionStatus = ConnectionStatus.Connecting,
@@ -96,7 +96,7 @@ class PortfolioViewModel @Inject constructor(
 
     fun dismissReset() = local.update { if (it.dialog?.running == true) it else it.copy(dialog = null) }
 
-    /** One transaction: clear trades, restore the initial credit (spec §6.7). Only after the typed confirmation. */
+    /** Clears trades and restores the starting credit in one transaction. Only after the word was typed. */
     fun confirmReset() {
         val dialog = local.value.dialog ?: return
         if (!dialog.confirmed || dialog.running) return
@@ -104,7 +104,7 @@ class PortfolioViewModel @Inject constructor(
         viewModelScope.launch {
             val profile = session.activeProfile.first()
             val done = profile != null && portfolio.resetPortfolio(profile.id)
-            // A reset is the only way out of IntegrityLocked (spec §9.4): re-check the fresh ledger.
+            // Reset is the only way out of IntegrityLocked, so check the new ledger again.
             if (done) integrity.verify(profile.id)
             local.update { it.copy(dialog = null, resetDone = done) }
         }

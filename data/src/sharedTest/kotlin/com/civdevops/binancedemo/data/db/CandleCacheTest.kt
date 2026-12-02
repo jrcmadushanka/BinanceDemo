@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec §8.2 candle cache: newest N per interval, replaced by open time. */
+/** Candle cache keeps the newest N per interval and replaces by open time. */
 @RunWith(AndroidJUnit4::class)
 class CandleCacheTest {
 

@@ -40,7 +40,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Spec §11.2 persistence 1–7 on Room (Robolectric's native SQLite), in memory. */
+/** Room tests on Robolectric's SQLite, in memory. */
 @RunWith(AndroidJUnit4::class)
 class PersistenceTest {
 
@@ -93,13 +93,13 @@ class PersistenceTest {
     private fun OrderResult.filled(): Fill =
         (this as? OrderResult.Filled)?.fill ?: throw AssertionError("expected a fill, got $this")
 
-    // 1. Profile creation seeds one wallet; creating it again is a no-op.
+    // Creating a profile seeds one wallet, creating it again does nothing.
     @Test
     fun createProfile_seedsItsWallet_once() = runTest {
         assertTrue(profiles.createIfAbsent(profile(initialUsd = "1000.00")))
         assertEquals(Wallet(A, Usd.parse("1000.00"), Btc.ZERO, 0), wallet())
 
-        // A later credit change only affects new profiles (spec §3 #11).
+        // Changing the credit later only affects new profiles.
         assertFalse(profiles.createIfAbsent(profile(initialUsd = "10000.00")))
         assertEquals(Wallet(A, Usd.parse("1000.00"), Btc.ZERO, 0), wallet())
         assertEquals(Usd.parse("1000.00"), profiles.observeProfile(A).first()?.initialUsd)
@@ -111,7 +111,7 @@ class PersistenceTest {
         assertNull(profiles.observeProfile("nobody").first())
     }
 
-    // 2. Wallet and trade are written together.
+    // Wallet and trade are written together.
     @Test
     fun order_writesWalletTradeAndSnapshot() = runTest {
         profiles.createIfAbsent(profile())
@@ -131,7 +131,7 @@ class PersistenceTest {
         assertEquals(Usd.parse("9999.99"), valuations.observe(A).first()?.totalUsd)
     }
 
-    // 2. An injected failure after the wallet write rolls both back.
+    // A failure after the wallet write rolls both back.
     @Test
     fun failureAfterTheWalletWrite_rollsBackBoth() = runTest {
         profiles.createIfAbsent(profile())
@@ -147,7 +147,7 @@ class PersistenceTest {
         assertNull(valuations.observe(A).first())
     }
 
-    // 3. A duplicate clientOrderId returns the existing fill; balances change once.
+    // Same clientOrderId returns the existing fill and the balance only changes once.
     @Test
     fun duplicateClientOrderId_returnsTheExistingFill() = runTest {
         profiles.createIfAbsent(profile())
@@ -173,8 +173,8 @@ class PersistenceTest {
         assertEquals(1, trades().size)
     }
 
-    // 4. Two concurrent orders where the balance covers one: exactly one succeeds. Two use-case
-    // instances (no shared mutex) so the database transaction alone has to hold the line.
+    // Two orders at the same time but the balance only covers one, so exactly one should work. Uses
+    // two use case instances (no shared mutex) so only the database transaction is protecting us.
     @Test
     fun concurrentOrders_onlyOneFits() = runBlocking<Unit> {
         profiles.createIfAbsent(profile(initialUsd = "1500.00"))
@@ -206,7 +206,7 @@ class PersistenceTest {
         assertEquals(Wallet(A, Usd.parse("10000.00"), Btc.ZERO, 0), wallet())
     }
 
-    // 6. Profile isolation: A's trades are never visible under B.
+    // Profiles are separate, A's trades never show up under B.
     @Test
     fun profiles_areIsolated() = runTest {
         profiles.createIfAbsent(profile(A))
@@ -231,7 +231,7 @@ class PersistenceTest {
         assertEquals(listOf(3L, 2L, 1L), trades().map(Trade::sequence))
     }
 
-    // 7. Reset: atomic, re-seeded, and the version keeps increasing.
+    // Reset is atomic, seeds again, and the version keeps going up.
     @Test
     fun reset_reseedsTheWallet_andClearsTheLedgerAndSnapshot() = runTest {
         profiles.createIfAbsent(profile(A, initialUsd = "2000.00"))
@@ -245,11 +245,11 @@ class PersistenceTest {
         assertEquals(Wallet(A, Usd.parse("2000.00"), Btc.ZERO, 3), wallet(A))
         assertTrue(trades(A).isEmpty())
         assertNull(valuations.observe(A).first())
-        // B is untouched.
+        // B shouldn't be touched.
         assertEquals(1, trades(B).size)
         assertEquals(1L, wallet(B)?.version)
 
-        // The same clientOrderId can trade again after a reset: the old row is gone.
+        // After a reset the old row is gone, so the same clientOrderId can trade again.
         placeOrder(buy("1000", "o-1", profileId = A)).filled()
     }
 

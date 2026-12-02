@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Auto Backup rules for API 30 and lower (spec §9.3). allowBackup is false, and as a second line of
-  defence every domain that could hold the wallet DB, DataStore or Keystore-wrapped keys is excluded.
+  Auto Backup rules for API 30 and below. allowBackup is already false, but just in case we also
+  exclude everything that could hold the wallet DB, DataStore or the Keystore wrapped keys.
 -->
 <full-backup-content>
     <exclude domain="root" path="." />

@@ -21,10 +21,10 @@ import kotlinx.coroutines.withContext
 import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
 
 /**
- * The SQLCipher database (X1, spec §6.12). The passphrase is unwrapped, handed to SQLCipher in its
- * raw-key form, the database is opened at once (so the key is checked here, not on some later query),
- * and then both arrays are zeroed. Write-ahead logging is off, so SQLCipher keeps a single connection
- * and never needs the passphrase again for this process.
+ * SQLCipher database. We unwrap the passphrase, pass it to SQLCipher as a raw key, open the
+ * database straight away (so a bad key fails here and not on some random query later) and then zero
+ * both arrays. WAL is turned off so SQLCipher keeps one connection and doesn't need the passphrase
+ * again.
  */
 class EncryptedDatabaseFactory(
     private val context: Context,
@@ -41,7 +41,8 @@ class EncryptedDatabaseFactory(
                 .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
                 .build()
             try {
-                // Opens the file now: a wrong key or a corrupt file throws here, in startup step 1.
+                // Actually opens the file now, so a wrong key or corrupt file throws here during
+                // startup.
                 database.openHelper.writableDatabase
                 database
             } catch (
@@ -64,9 +65,9 @@ class EncryptedDatabaseFactory(
 }
 
 /**
- * Owns the open database (spec §6.1 step 1). Stores wait in [get] until it is open, so nothing
- * opens the database on the main thread or before startup. A failure is never repaired here: it is
- * reported as [StorageStatus.NeedsRecovery] until the user chooses [startFresh].
+ * Holds the open database. Stores wait in [get] until it's open, so nothing opens the database on
+ * the main thread or before startup. We never try to fix a failure here, we report
+ * [StorageStatus.NeedsRecovery] until the user picks [startFresh].
  */
 class DatabaseHolder(private val factory: DatabaseFactory, private val io: CoroutineDispatcher) :
     LocalStorage,
@@ -78,7 +79,7 @@ class DatabaseHolder(private val factory: DatabaseFactory, private val io: Corou
 
     override val status: StateFlow<StorageStatus> = state.asStateFlow()
 
-    /** The open database; suspends until startup has opened it. */
+    /** Suspends until startup has opened the database. */
     override suspend fun get(): BinanceDemoDatabase = database.filterNotNull().first()
 
     override suspend fun open(): StorageStatus = mutex.withLock {
@@ -111,12 +112,12 @@ class DatabaseHolder(private val factory: DatabaseFactory, private val io: Corou
     } catch (
         @Suppress("TooGenericExceptionCaught", "SwallowedException") e: Exception,
     ) {
-        // SQLCipher reports a wrong key or a corrupt file as an SQLiteException on open.
+        // SQLCipher throws SQLiteException on open for a wrong key or a corrupt file.
         StorageStatus.NeedsRecovery(RecoveryReason.UNREADABLE)
     }
 
     companion object {
-        /** A holder around an already-open database (tests). */
+        /** Wraps a database that's already open (for tests). */
         fun of(db: BinanceDemoDatabase, io: CoroutineDispatcher): DatabaseHolder = DatabaseHolder({ db }, io).also {
             it.database.value = db
             it.state.value = StorageStatus.Ready

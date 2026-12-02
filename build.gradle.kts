@@ -1,6 +1,6 @@
 import kotlinx.kover.gradle.plugin.dsl.CoverageUnit
 
-// Top-level build file. Module conventions live in build-logic/ (binancedemo.* plugins).
+// Root build file. Module setup is in build-logic/ (the binancedemo.* plugins).
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
@@ -31,9 +31,8 @@ spotless {
     }
 }
 
-// Aggregated unit-test coverage (spec §11.5): :domain, :data and the ViewModels/presenters in :app.
-// :core:designsystem (theme tokens, Composables) is outside the gate's scope.
-// Each module defines the "unit" variant in build-logic.
+// Combined unit test coverage for :domain, :data and the ViewModels in :app. :core:designsystem
+// (theme and Composables) isn't included. Each module sets up the "unit" variant in build-logic.
 dependencies {
     kover(projects.domain)
     kover(projects.data)
@@ -47,15 +46,16 @@ kover {
     reports {
         filters {
             excludes {
-                // The only exclusions allowed by spec §11.5: generated code, Composables,
-                // Activity/Application classes, Hilt modules and thin Firebase adapters.
+                // Only exclude generated code, Composables, Activity/Application classes, Hilt
+                // modules and the thin Firebase adapters.
                 classes(
                     "*_Factory",
                     "*_Factory\$*",
                     // Hilt @Provides factories: <Module>_Provide<X>Factory
                     "*Module_*Factory",
                     "*Module_*Factory\$*",
-                    // Activity/Application classes (inheritedFrom cannot see the Android SDK supertypes)
+                    // Activity/Application classes (inheritedFrom can't see the Android SDK
+                    // supertypes)
                     "com.civdevops.binancedemo.MainActivity",
                     "com.civdevops.binancedemo.BinanceDemoApplication",
                     "*_HiltModules*",
@@ -68,7 +68,7 @@ kover {
                     "*\$\$serializer",
                     "*.BuildConfig",
                     "*ComposableSingletons*",
-                    // Thin Firebase SDK adapters: their mapping logic lives in tested FirebaseAuthErrors.
+                    // Thin Firebase adapters, the mapping logic is tested in FirebaseAuthErrors.
                     "com.civdevops.binancedemo.data.auth.FirebaseAuthRepository",
                     "com.civdevops.binancedemo.data.auth.FirebaseAuthRepository\$*",
                     "com.civdevops.binancedemo.data.config.FirebaseConfigSource",

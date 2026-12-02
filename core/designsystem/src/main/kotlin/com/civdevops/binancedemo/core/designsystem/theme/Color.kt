@@ -2,7 +2,7 @@ package com.civdevops.binancedemo.core.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Brand palette. Buy/sell colours are never the only signal (spec §1.3): always pair them with an icon or label.
+// Brand colours. Buy/sell colours should always come with an icon or label, never colour alone.
 internal val Ink = Color(0xFF0E1116)
 internal val InkSurface = Color(0xFF171B22)
 internal val InkSurfaceHigh = Color(0xFF212733)
@@ -13,7 +13,7 @@ internal val AmberDark = Color(0xFF8A6A00)
 internal val Slate = Color(0xFF8A94A6)
 internal val SlateDark = Color(0xFF4A5363)
 
-/** Price-direction colours, tuned for contrast in each theme. */
+/** Price direction colours, tuned for contrast in each theme. */
 val BuyGreenDark = Color(0xFF2EBD85)
 val SellRedDark = Color(0xFFF6465D)
 val BuyGreenLight = Color(0xFF0B8A5A)

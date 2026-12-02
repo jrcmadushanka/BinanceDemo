@@ -8,7 +8,7 @@ android {
 }
 
 dependencies {
-    // Money types for formatting; the design system never computes money.
+    // Only for the money types when formatting. The design system never does money math.
     api(projects.domain)
 
     testImplementation(libs.junit)

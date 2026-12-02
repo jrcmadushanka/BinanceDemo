@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 
-/** Which profile is signed in, and which local profile is the demo one (spec §6.2). Not secret. */
+/** Which profile is signed in and which local profile is the demo one. Nothing secret in here. */
 interface SessionStore {
     val activeProfileId: Flow<String?>
 
@@ -26,10 +26,9 @@ interface SessionStore {
 }
 
 /**
- * Sign-in state (spec §6.2). The demo profile is one persistent local profile: it is created once,
- * funded with the configured credit at that moment, and reused on every later demo sign-in. An
- * account profile is keyed by the provider's uid (never the email) and funded the same way on its
- * first sign-in. Signing out never deletes data.
+ * Handles who is signed in. The demo profile is a single local profile that gets created and funded
+ * once and then reused every time someone picks demo. Account profiles use the provider uid (not
+ * the email) and get funded the same way on first sign in. Signing out never deletes anything.
  */
 @Suppress("LongParameterList")
 class SessionManager(
@@ -40,15 +39,15 @@ class SessionManager(
     private val wallClock: WallClock,
     private val auth: AuthRepository,
 ) {
-    /** The signed-in profile, or null when signed out (or its row is missing). */
+    /** Current profile, or null if signed out (or the row is missing). */
     @OptIn(ExperimentalCoroutinesApi::class)
     val activeProfile: Flow<Profile?> = store.activeProfileId.flatMapLatest { id ->
         if (id == null) flowOf(null) else profiles.observeProfile(id)
     }
 
     /**
-     * The profile restored from the last session, or null (spec §6.1 step 3). An account profile is
-     * restored only while the provider still has that account signed in; otherwise the session ends.
+     * Profile from the last session, or null. An account profile only comes back if the provider
+     * still has that account signed in, otherwise we end the session.
      */
     suspend fun restore(): Profile? {
         val profile = activeProfile.first()
@@ -57,7 +56,7 @@ class SessionManager(
         return profile?.takeIf { stillSignedIn }
     }
 
-    /** Opens [user]'s profile, creating and funding it on the first sign-in. */
+    /** Opens the profile for [user], creating and funding it the first time. */
     suspend fun startAccount(user: AuthUser): Profile {
         val created = Profile(
             id = user.uid,
@@ -67,7 +66,7 @@ class SessionManager(
             createdAt = wallClock.nowMillis(),
         )
         profiles.createIfAbsent(created)
-        // A returning account keeps the profile (and credit) it was created with.
+        // Returning users keep their profile and original credit.
         val profile = profiles.observeProfile(user.uid).first() ?: created
         store.setActiveProfileId(profile.id)
         return profile
@@ -80,7 +79,7 @@ class SessionManager(
         return profile
     }
 
-    /** Leaves the profile (its data stays) and, for an account, signs out of the provider too. */
+    /** Leaves the profile (data is kept). For accounts we also sign out of the provider. */
     suspend fun signOut() {
         val profile = activeProfile.first()
         store.setActiveProfileId(null)

@@ -14,12 +14,12 @@ import retrofit2.http.GET
 import retrofit2.http.Query
 
 /**
- * The Binance REST API (spec §7.2) as a Retrofit service: GET only, one method per allowed endpoint.
+ * Binance REST API as a Retrofit service. GET only, one method per allowed endpoint.
  *
- * Bodies come back as raw `String`s (scalars converter) and go to `BinanceParsers`, which read prices
- * straight into `BigDecimal` and turn a non-JSON page (a captive portal) into a typed error.
- * `Response<String>` keeps every status and header, because `BinanceGateway` needs `Retry-After` and
- * `X-MBX-USED-WEIGHT-1M` from each response, including 429 and 418.
+ * Bodies come back as plain `String` (scalars converter) and get parsed by `BinanceParsers`, which
+ * reads prices straight into `BigDecimal` and turns non JSON pages (captive portals) into an error.
+ * We use `Response<String>` so we still get the status and headers, since `BinanceGateway` needs
+ * `Retry-After` and `X-MBX-USED-WEIGHT-1M` from every response, 429 and 418 included.
  */
 interface BinanceRestService {
     @GET("api/v3/ping")
@@ -31,7 +31,7 @@ interface BinanceRestService {
     @GET("api/v3/exchangeInfo")
     suspend fun exchangeInfo(@Query("symbol") symbol: String): Response<String>
 
-    /** [startTime] is the gap backfill; null leaves it out (Binance then returns the latest candles). */
+    /** [startTime] is for gap backfill. If it's null Binance just returns the latest candles. */
     @GET("api/v3/klines")
     suspend fun klines(
         @Query("symbol") symbol: String,
@@ -45,12 +45,12 @@ interface BinanceRestService {
 }
 
 /**
- * [HttpTransport] on Retrofit. It shares the hardened OkHttp client (modern TLS only, no redirects,
- * host and path allowlist), so Retrofit adds the typed API without bypassing any network rule.
+ * [HttpTransport] built on Retrofit. It uses the same locked down OkHttp client (modern TLS, no
+ * redirects, host and path allowlist), so Retrofit doesn't get around any of the network rules.
  *
- * Retrofit only sends: admission, rate limits, retries, single-flight and host failover all stay in
- * `BinanceGateway`. One service is built per REST host, because a Retrofit instance has a fixed base
- * URL and the gateway may fail over to the secondary host.
+ * Retrofit only sends the request. Admission, rate limits, retries, request sharing and host
+ * failover are all still done in `BinanceGateway`. We build one service per REST host because a
+ * Retrofit instance has a fixed base URL and the gateway can switch to the backup host.
  */
 class RetrofitHttpTransport(private val client: OkHttpClient) : HttpTransport {
 

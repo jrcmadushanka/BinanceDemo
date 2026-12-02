@@ -21,12 +21,13 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** The installed app's version code: the banner stays dismissed until it changes (spec §6.14). */
+/** Version code of the installed app. A dismissed banner stays hidden until this changes. */
 data class AppVersion(val code: Long)
 
 /**
- * The device risk result for this process (spec §6.14): detected once, off the main thread, the first
- * time a screen asks. A failing check counts as "nothing found": this is information, never a gate.
+ * Device risk result for this process. Checked once off the main thread, the first time a screen
+ * asks. If a check crashes we count it as "nothing found", since this is just info and never blocks
+ * anything.
  */
 @Singleton
 class DeviceRiskState @Inject constructor(@ApplicationScope scope: CoroutineScope, detector: DeviceRiskDetector) {
@@ -43,13 +44,13 @@ class DeviceRiskState @Inject constructor(@ApplicationScope scope: CoroutineScop
 }
 
 data class DeviceRiskUiState(
-    /** Every signal, for Settings → Security; null while the check runs. */
+    /** All signals for Settings > Security. Null while the check is running. */
     val signals: Set<RiskSignal>? = null,
     val bannerVisible: Boolean = false,
     val enabled: Boolean = true,
 )
 
-/** Home banner and Settings → Security (spec §6.14). Inform only: it never changes trading or sign-in. */
+/** Home banner and Settings > Security. Just information, it never changes trading or sign in. */
 @HiltViewModel
 class DeviceRiskViewModel @Inject constructor(
     riskState: DeviceRiskState,

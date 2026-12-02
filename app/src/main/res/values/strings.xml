@@ -11,7 +11,7 @@
     <string name="nav_settings">Settings</string>
     <string name="nav_back">Back</string>
 
-    <!-- Status chip (spec §10) -->
+    <!-- Status chip -->
     <string name="status_live">Live</string>
     <string name="status_connecting">Connecting</string>
     <string name="status_reconnecting">Reconnecting in %1$ds</string>
@@ -26,7 +26,7 @@
     <string name="banner_paused">Market data is paused to respect Binance\'s rate limit.</string>
     <string name="banner_unavailable">Market data isn\'t available on this network.</string>
 
-    <!-- Startup warning sheet (spec §6.1) -->
+    <!-- Startup warning sheet -->
     <string name="warning_no_internet">You\'re offline</string>
     <string name="warning_captive_portal">Sign in to this Wi-Fi network</string>
     <string name="warning_unreachable">Can\'t reach market data</string>
@@ -115,7 +115,7 @@
     <string name="chart_error">Can\'t load the chart right now.</string>
     <string name="chart_cached">Showing saved candles. Live updates resume when connected.</string>
 
-    <!-- Trade sheet (spec §6.6) -->
+    <!-- Trade sheet -->
     <string name="trade_title_buy">Buy BTC</string>
     <string name="trade_title_sell">Sell BTC</string>
     <string name="trade_amount_usd">Amount to spend (USD)</string>
@@ -142,7 +142,7 @@
     <string name="trade_receipt_id">Transaction id</string>
     <string name="action_done">Done</string>
 
-    <!-- Order errors (typed, spec §8.1) -->
+    <!-- Order errors -->
     <string name="error_stale">Price is stale. Wait for a live price.</string>
     <string name="error_no_quote">Waiting for a live price.</string>
     <string name="error_insufficient_usd">Not enough USD.</string>

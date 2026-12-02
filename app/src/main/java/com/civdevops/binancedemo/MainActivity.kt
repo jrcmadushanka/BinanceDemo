@@ -29,10 +29,10 @@ class MainActivity : ComponentActivity() {
     private val appViewModel: AppViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // The splash stays until startup finishes, which is bounded at 3 s (spec §6.1).
+        // Keep the splash until startup is done (max 3 s).
         installSplashScreen().setKeepOnScreenCondition { appViewModel.isStarting }
         super.onCreate(savedInstanceState)
-        // Only on a fresh start: after a configuration change the route was already taken.
+        // Only on a fresh start, after a config change we already handled the route.
         if (savedInstanceState == null) appViewModel.onDeepLink(intent.getStringExtra(EXTRA_ROUTE))
         setContent {
             val state by appViewModel.state.collectAsStateWithLifecycle()
@@ -54,8 +54,9 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * A notification tap while the app is open. The launcher activity is exported, so the extra is
-     * untrusted: it is parsed against the route allowlist and waits for a signed-in profile.
+     * Notification tapped while the app is open. The launcher activity is exported so we can't
+     * trust the extra. It's checked against the route allowlist and waits until someone is signed
+     * in.
      */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -64,7 +65,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        /** The only extra read from an incoming intent: a route key (spec §6.10). */
+        /** The only extra we read from an incoming intent, a route key. */
         const val EXTRA_ROUTE = "route"
     }
 }

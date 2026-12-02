@@ -8,7 +8,7 @@ import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Spec §10 and §11.1: `$` with the locale's grouping and 2 dp; BTC always 8 dp. */
+/** `$` with the locale's grouping and 2 dp, BTC always 8 dp. */
 class MoneyFormatterTest {
 
     private val us = MoneyFormatter(Locale.US)

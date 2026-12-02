@@ -12,10 +12,10 @@ import com.civdevops.binancedemo.domain.time.ClockSnapshot
 import com.civdevops.binancedemo.domain.time.ClockStore
 import kotlinx.coroutines.flow.first
 
-// Both stores share one plaintext Preferences DataStore ("market_state"): it holds no financial data
-// (spec §6.12 scope). Each store owns its own keys and never touches the other's.
+// Both stores use the same plain DataStore ("market_state") since there's no money data in it. Each
+// one only uses its own keys.
 
-/** The rate-limit cooldown (spec §7.4). Absent keys mean the gateway is Open. */
+/** Rate limit cooldown. No keys means the gateway is open. */
 class DataStoreCooldownStore(private val dataStore: DataStore<Preferences>) : CooldownStore {
 
     override suspend fun load(): PersistedCooldown? {
@@ -57,12 +57,12 @@ class DataStoreCooldownStore(private val dataStore: DataStore<Preferences>) : Co
     }
 }
 
-/** The last [com.civdevops.binancedemo.domain.time.ServerClock] sync (spec §7.6). */
+/** Last [com.civdevops.binancedemo.domain.time.ServerClock] sync. */
 class DataStoreClockStore(private val dataStore: DataStore<Preferences>) : ClockStore {
 
     override suspend fun load(): ClockSnapshot? {
         val prefs = dataStore.data.first()
-        // Written together in one edit, so either all four keys exist or none do.
+        // All four keys are written in one edit, so either they all exist or none do.
         val serverTime = prefs[SERVER_TIME] ?: return null
         return ClockSnapshot(
             serverTimeAtReceive = serverTime,
@@ -87,7 +87,7 @@ class DataStoreClockStore(private val dataStore: DataStore<Preferences>) : Clock
         val OFFSET = longPreferencesKey("clock_offset_ms")
         val BOOT_COUNT = intPreferencesKey("clock_boot_count")
 
-        /** Matches no real boot, so a partial entry can never be restored (ServerClock checks it). */
+        /** Never matches a real boot, so a half written entry can't be restored (ServerClock checks this). */
         const val NO_BOOT = -1
     }
 }

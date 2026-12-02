@@ -11,19 +11,19 @@ import com.civdevops.binancedemo.domain.portfolio.HistoryRange
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** One klines call: `interval`, `limit`, `startTime` (spec §7.2). Goes through `BinanceGateway`. */
+/** One klines call with `interval`, `limit` and `startTime`. Goes through `BinanceGateway`. */
 fun interface KlinesFetcher {
     suspend fun fetch(interval: CandleInterval, limit: Int, startTime: Long): BinanceResult<List<Candle>>
 }
 
 /**
- * Klines for the portfolio history chart (spec §6.13), cached in `candle_cache` per interval.
+ * Klines for the portfolio history chart, cached per interval in `candle_cache`.
  *
- * - Cache hit inside the interval period: no request.
- * - Otherwise fetch only the missing tail (from the newest cached open time), or the whole range when
- *   the cache does not reach back to its start.
- * - Rate limited ([paused]) or a failed call: the cache alone, marked [HistoryCandles.cachedOnly], and
- *   zero requests while paused.
+ * - If the cache is fresh enough for the interval we don't make a request.
+ * - Otherwise we only fetch the missing tail (from the newest cached candle), or the whole range if
+ *   the cache doesn't go back far enough.
+ * - When rate limited ([paused]) or the call fails we just use the cache and mark it
+ *   [HistoryCandles.cachedOnly]. No requests at all while paused.
  */
 class HistoryCandleRepository(
     private val fetcher: KlinesFetcher,
@@ -37,7 +37,7 @@ class HistoryCandleRepository(
     override suspend fun load(range: HistoryRange, start: Long, now: Long): HistoryCandles = mutex.withLock {
         val interval = range.interval
         val cached = cache.load(interval)
-        // The cache helps only if it reaches back to the start and its newest candle is inside the range.
+        // Cache is only useful if it reaches the start and its newest candle is inside the range.
         val covers = cached.isNotEmpty() && cached.first().openTime <= start && cached.last().closeTime >= start
         val fetchedAt = lastFetch[interval]
         val fresh = fetchedAt != null && now - fetchedAt < interval.millis
@@ -71,7 +71,7 @@ class HistoryCandleRepository(
         }
     }
 
-    /** The cache alone; "Updated" is the last fetch in this process, or the newest cached close. */
+    /** Cache only. "Updated" is the last fetch in this process, or the newest cached close. */
     private fun cachedOnly(cached: List<Candle>, start: Long, fetchedAt: Long?) = HistoryCandles(
         cached.inRange(start),
         cachedOnly = true,

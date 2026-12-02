@@ -20,9 +20,9 @@ import com.civdevops.binancedemo.R
 const val NOTIFICATION_PROMPT_TAG = "notification_prompt"
 
 /**
- * After the first sign-in on Android 13+ (spec §6.10): a short explanation first, then the system
- * request only if the user agrees. Shown once; a denial is respected and the app keeps working.
- * Already granted, or an older Android: nothing is shown and the prompt is marked as done.
+ * After the first sign in on Android 13+ we show a short explainer and only ask for the permission
+ * if the user agrees. Only shown once, and if they say no the app still works fine. If it's already
+ * granted or the Android version is older we skip it and mark it as done.
  */
 @Composable
 fun NotificationPrompt(onDone: () -> Unit) {

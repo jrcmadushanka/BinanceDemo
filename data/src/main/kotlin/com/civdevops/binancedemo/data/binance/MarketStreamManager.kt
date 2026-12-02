@@ -39,7 +39,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
-/** Stream timings (spec §6.11 constants). Tests may shorten them; production uses the defaults. */
+/** Stream timings. Tests can make them shorter, the app uses the defaults. */
 data class StreamConfig(
     val staleMs: Long = BINANCE_PRICE_STALE_TIMEOUT_MS,
     val stallMs: Long = BINANCE_WS_STALL_TIMEOUT_MS,
@@ -56,15 +56,15 @@ data class StreamConfig(
 }
 
 /**
- * The one Binance WebSocket of the process (spec §3 #9, §7.5) and the market data behind it.
+ * Owns the one Binance WebSocket for the app and the market data that comes from it.
  *
- * Every input (gate changes, socket callbacks, timers, REST results) becomes an event on one channel,
- * handled by one coroutine, so the state machine has a single owner and needs no locks. Each socket
- * gets a generation id; callbacks from any other generation are dropped.
+ * Every input (gate changes, socket callbacks, timers, REST results) is sent as an event to one
+ * channel and handled by a single coroutine. That way only one thing ever touches the state and we
+ * don't need locks. Each socket gets a generation id and callbacks from old sockets are ignored.
  *
- * Gate: a validated network ∧ the app in the foreground ∧ the gateway Open. While LIVE, a gateway
- * cooldown does not close the socket; going offline closes it at once; going to the background
- * closes it after a grace period.
+ * We connect when: network is validated AND app is in the foreground AND the gateway is open. While
+ * LIVE, a gateway cooldown doesn't close the socket. Going offline closes it straight away, going
+ * to the background closes it after a short grace period.
  */
 @Suppress("LongParameterList", "TooManyFunctions")
 class MarketStreamManager(
@@ -98,7 +98,7 @@ class MarketStreamManager(
     override val halted: StateFlow<Boolean> = haltedState.asStateFlow()
     override val rateLimit: StateFlow<RateLimitState> get() = gateway.rateLimit
 
-    /** Frames dropped by validation (spec §7.5), for Settings → Diagnostics. */
+    /** Number of messages we threw away, shown in Settings > Diagnostics. */
     val droppedMessages: StateFlow<Long> = dropped.asStateFlow()
 
     private sealed interface Event {
@@ -133,7 +133,7 @@ class MarketStreamManager(
     private val events = Channel<Event>(Channel.UNLIMITED)
     private val started = MutableStateFlow(false)
 
-    // Owned by the event loop only.
+    // Only touched from the event loop.
     private var gate: Event.Gate? = null
     private var current: Socket? = null
     private var pending: Socket? = null
@@ -147,7 +147,7 @@ class MarketStreamManager(
     private var timerJob: Job? = null
     private var timerAt: Long? = null
 
-    /** Starts the single owner (idempotent). Called once at application start. */
+    /** Starts the event loop. Safe to call twice. Called once when the app starts. */
     fun start() {
         if (!started.compareAndSet(expect = false, update = true)) return
         scope.launch(dispatcher) { runLoop() }
@@ -157,7 +157,7 @@ class MarketStreamManager(
         events.trySend(Event.Retry)
     }
 
-    /** Closes the socket and returns to IDLE (spec §7.5). [start] may be called again. */
+    /** Closes the socket and goes back to IDLE. [start] can be called again after. */
     fun stop() {
         events.trySend(Event.Stop)
     }
@@ -226,7 +226,7 @@ class MarketStreamManager(
         reconcile()
     }
 
-    /** Applies the gate (spec §7.5): suspend, keep, or connect. */
+    /** Looks at the gate and decides: stop, keep going, or connect. */
     private suspend fun reconcile() {
         val g = gate ?: return
         val now = elapsed.elapsedMillis()
@@ -320,8 +320,8 @@ class MarketStreamManager(
     }
 
     /**
-     * Applies one frame. Returns true if it was a well-formed frame of ours, which proves the socket
-     * is alive even when the content is a duplicate or out of order (spec §7.5 watchdogs).
+     * Applies one message. Returns true if it was a valid message for us, which means the socket is
+     * alive even if the content was a duplicate or out of order.
      */
     private fun apply(message: StreamMessage, socket: Socket, now: Long): Boolean {
         when (message) {
@@ -341,7 +341,7 @@ class MarketStreamManager(
         return message !is StreamMessage.Dropped
     }
 
-    /** Duplicate or older aggregate ids are dropped; the quote only moves forward (spec §7.5). */
+    /** Duplicate or older trade ids are dropped, so the quote only moves forward. */
     private fun acceptTrade(trade: StreamMessage.AggTrade, now: Long) {
         val last = lastAggTradeId
         if (last != null && trade.aggTradeId <= last) {
@@ -367,7 +367,7 @@ class MarketStreamManager(
         dropped.value += 1
     }
 
-    /** The renewal socket delivered: switch to it, then close the old one (spec §7.5). */
+    /** The renewal socket is working, switch to it and close the old one. */
     private fun promote(socket: Socket, now: Long) {
         current?.handle?.close()
         socket.liveSince = now
@@ -394,7 +394,7 @@ class MarketStreamManager(
             null
         }
         when {
-            // A failed renewal keeps the old socket and tries again later.
+            // If the renewal fails we keep the old socket and try again later.
             socket === pending -> abandonRenewal(socket, elapsed.elapsedMillis())
 
             blocked != null -> {
@@ -415,7 +415,7 @@ class MarketStreamManager(
         current?.let { it.renewAt = now + backoff.delayMs(renewalFailures++) }
     }
 
-    /** A dead or silent socket: drop it and reconnect with backoff. */
+    /** Socket died or went quiet, drop it and reconnect with backoff. */
     private suspend fun fail(socket: Socket) {
         socket.handle.cancel()
         current = null
@@ -444,7 +444,7 @@ class MarketStreamManager(
         if (held != null && !staleState.value && now - held.receivedElapsed >= config.staleMs) staleState.value = true
     }
 
-    /** First quote, stall and planned renewal for the current socket (spec §7.5, monotonic clock). */
+    /** Checks first quote, stall and planned renewal for the current socket (monotonic clock). */
     private suspend fun checkWatchdogs(socket: Socket, now: Long) {
         when {
             now >= watchdogDeadline(socket) -> fail(socket)
@@ -452,7 +452,10 @@ class MarketStreamManager(
         }
     }
 
-    /** Until the first quote: the first-quote timeout. Afterwards: the stall timeout since the last valid frame. */
+    /**
+     * Before the first quote it's the first quote timeout, after that it's the stall timeout since
+     * the last valid message.
+     */
     private fun watchdogDeadline(socket: Socket): Long =
         if (socket.firstQuoteAt == null) socket.openedAt + config.firstQuoteMs else socket.lastValidAt + config.stallMs
 
@@ -465,7 +468,7 @@ class MarketStreamManager(
         quoteState.value?.takeIf { !staleState.value }?.let { it.receivedElapsed + config.staleMs },
     ).minOrNull()
 
-    /** One timer for the earliest deadline. It is only moved earlier; firing early just re-arms it. */
+    /** One timer for the earliest deadline. We only ever move it earlier, if it fires early it just re-arms. */
     private fun armTimer() {
         val next = nextDeadline()
         val armedAt = timerAt
@@ -494,8 +497,8 @@ class MarketStreamManager(
     }
 
     /**
-     * REST work for a new market session, in parallel with the socket (spec §7.5, §7.6): clock sync
-     * when due, candle history or gap backfill, the first 24 h ticker and the symbol status.
+     * REST work for a new session, done alongside the socket: clock sync if needed, candle history
+     * or backfill, the first 24h ticker and the symbol status.
      */
     private fun startSession() {
         sessionNeeded = false
@@ -520,8 +523,9 @@ class MarketStreamManager(
     private data class HistoryPlan(val limit: Int, val startTime: Long?, val replace: Boolean)
 
     /**
-     * Nothing cached: the latest page. A gap of more than one interval: backfill from the last open
-     * time (spec §7.5). A gap longer than one REST page: reload the latest page instead of leaving a hole.
+     * Nothing cached: get the latest page. Gap bigger than one interval: backfill from the last
+     * open time. Gap bigger than a whole page: just reload the latest page instead of leaving a
+     * hole.
      */
     private fun historyPlan(existing: List<Candle>, now: Long): HistoryPlan? {
         val interval = CandleInterval.ONE_MINUTE

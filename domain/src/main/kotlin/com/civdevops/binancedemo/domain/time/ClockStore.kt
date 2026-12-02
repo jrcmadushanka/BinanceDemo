@@ -1,6 +1,6 @@
 package com.civdevops.binancedemo.domain.time
 
-/** Persists the [ServerClock] sync across process restarts (DataStore on Android). */
+/** Saves the [ServerClock] sync so it survives a process restart (DataStore on Android). */
 interface ClockStore {
     suspend fun load(): ClockSnapshot?
 
@@ -8,8 +8,8 @@ interface ClockStore {
 }
 
 /**
- * The device boot count (`Settings.Global.BOOT_COUNT` on Android). A change means the monotonic clock
- * restarted, so elapsed-time deadlines and clock syncs from before it are meaningless.
+ * Device boot count (`Settings.Global.BOOT_COUNT` on Android). If it changed the monotonic clock
+ * was reset, so any elapsed deadlines or clock syncs from before are useless.
  */
 fun interface BootCounter {
     fun bootCount(): Int

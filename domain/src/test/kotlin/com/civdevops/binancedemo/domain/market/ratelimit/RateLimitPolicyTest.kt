@@ -26,7 +26,7 @@ class RateLimitPolicyTest {
         durationMs = seconds * 1_000,
     )
 
-    // --- Retry-After parsing ---
+    // Retry-After parsing
 
     @Test
     fun retryAfter_parsesWholeSeconds() {
@@ -42,7 +42,7 @@ class RateLimitPolicyTest {
         }
     }
 
-    // --- 429 / 418 ---
+    // 429 / 418
 
     @Test
     fun http429_coolsDownForRetryAfter() {
@@ -87,7 +87,7 @@ class RateLimitPolicyTest {
         assertEquals(banned(10_800), RateLimitPolicy.onRateLimited(banned(10_800), 429, "60", elapsed, wall))
     }
 
-    // --- Admission ---
+    // admit
 
     @Test
     fun open_admitsEverything() {
@@ -168,7 +168,7 @@ class RateLimitPolicyTest {
         assertEquals(waiting, RateLimitPolicy.onProbeResult(waiting, success = false, elapsed, wall))
     }
 
-    // --- Persistence across restarts and reboots ---
+    // saving and restoring across restarts and reboots
 
     @Test
     fun open_isNotPersisted() {
@@ -184,8 +184,8 @@ class RateLimitPolicyTest {
     @Test
     fun sameBoot_wallClockSetBack_theLaterWallDeadlineWins() {
         val persisted = RateLimitPersistence.toPersisted(cooling(120), bootCount = 3)!!
-        // 20 s later on the monotonic clock, but the user set the wall clock back one hour:
-        // elapsed says 100 s remain, wall says 3,720 s remain. Spec §7.4 takes the later one.
+        // 20 s later on the monotonic clock, but the user moved the wall clock back an hour.
+        // Elapsed says 100 s left, wall says 3,720 s left, and we should take the later one.
         val restored = RateLimitPersistence.restore(persisted, elapsed + 20_000, wall - 3_600_000, bootCount = 3)
         assertEquals(
             CoolingDown(untilElapsed = elapsed + 20_000 + 3_720_000, untilWall = wall + 120_000, durationMs = 120_000),
@@ -196,7 +196,8 @@ class RateLimitPolicyTest {
     @Test
     fun sameBoot_wallClockJumpedForward_theLaterElapsedDeadlineWins() {
         val persisted = RateLimitPersistence.toPersisted(banned(600), bootCount = 3)!!
-        // 20 s later on the monotonic clock; the wall clock jumped an hour ahead (wall says expired).
+        // 20 s later on the monotonic clock, but the wall clock jumped an hour ahead (so wall says
+        // it's over).
         val nowWall = wall + 20_000 + 3_600_000
         val restored = RateLimitPersistence.restore(persisted, elapsed + 20_000, nowWall, bootCount = 3)
         assertEquals(
@@ -208,7 +209,7 @@ class RateLimitPolicyTest {
     @Test
     fun afterAReboot_onlyTheWallDeadlineCounts() {
         val persisted = RateLimitPersistence.toPersisted(cooling(120), bootCount = 3)!!
-        // Elapsed time restarted from ~0 after the reboot; 50 s of wall time passed.
+        // Elapsed restarted from about 0 after the reboot, 50 s of wall time went by.
         val restored = RateLimitPersistence.restore(persisted, 7_000, nowWall = wall + 50_000, bootCount = 4)
         val expected = CoolingDown(untilElapsed = 7_000 + 70_000, untilWall = wall + 120_000, durationMs = 120_000)
         assertEquals(expected, restored)
@@ -236,7 +237,7 @@ class RateLimitPolicyTest {
         assertEquals(Open, RateLimitPersistence.restore(null, elapsed, wall, bootCount = 1))
     }
 
-    // --- Request weight (X-MBX-USED-WEIGHT-1M) ---
+    // request weight (X-MBX-USED-WEIGHT-1M)
 
     @Test
     fun weightBelowTheSafetyThreshold_deferNothing() {

@@ -40,7 +40,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 
-/** The network transports. Instrumented tests replace this module so they never reach Binance. */
+/** Network transports. Instrumented tests swap this module out so they never hit Binance. */
 @Module
 @InstallIn(SingletonComponent::class)
 object BinanceTransportModule {
@@ -128,11 +128,11 @@ object MarketModule {
         TimeChangeObserver(context)
 }
 
-/** Portfolio history klines (spec §6.13). UI tests replace it with a scripted source. */
+/** Klines for the portfolio history. UI tests swap it for a scripted source. */
 @Module
 @InstallIn(SingletonComponent::class)
 object HistoryCandlesModule {
-    /** Via the gateway; cache only while rate limited or blocked. */
+    /** Goes through the gateway, cache only while rate limited or blocked. */
     @Provides
     @Singleton
     fun provideHistoryCandles(gateway: BinanceGateway, rest: BinanceRestApi, cache: CandleCache): HistoryCandleSource =
@@ -143,7 +143,7 @@ object HistoryCandlesModule {
         )
 }
 
-/** The splash probe. UI tests replace it to script each result (spec §11.3 U1). */
+/** Splash probe. UI tests swap it so they can control the result. */
 @Module
 @InstallIn(SingletonComponent::class)
 object StartupProbeModule {
@@ -151,7 +151,7 @@ object StartupProbeModule {
     fun provideStartupProbe(rest: BinanceRestApi): StartupProbe = BinanceStartupProbe(rest)
 }
 
-/** Connectivity and app foreground. UI tests replace this module with fakes (spec §11.3). */
+/** Connectivity and foreground state. UI tests swap this for fakes. */
 @Module
 @InstallIn(SingletonComponent::class)
 object DeviceStateModule {
@@ -168,11 +168,11 @@ object DeviceStateModule {
         LifecycleAppForeground(ProcessLifecycleOwner.get().lifecycle, scope)
 }
 
-/** The market source screens read. UI tests replace it with a fake feed (spec §11.3). */
+/** Market data for the screens. UI tests swap it for a fake feed. */
 @Module
 @InstallIn(SingletonComponent::class)
 object MarketRepositoryModule {
-    /** One stream manager per process: the repository is the same instance (spec §3 #9). */
+    /** The repository is the stream manager itself, so there's only one per process. */
     @Provides
     fun provideMarketRepository(manager: MarketStreamManager): MarketRepository = manager
 }

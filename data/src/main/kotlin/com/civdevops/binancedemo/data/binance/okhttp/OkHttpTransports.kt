@@ -24,24 +24,24 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import okhttp3.logging.HttpLoggingInterceptor
 
-/** The only package that sees OkHttp and Retrofit (spec §4.4 rule 5). */
+/** Only this package knows about OkHttp and Retrofit. */
 object BinanceOkHttp {
 
-    /** Timeouts shared by REST and the WebSocket handshake. No custom trust, no interceptors. */
+    /** Timeouts used by REST and the WebSocket handshake. No custom trust and no interceptors here. */
     fun baseBuilder(): OkHttpClient.Builder = OkHttpClient.Builder()
         .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .writeTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
 
     /**
-     * The production client (spec §9.2): modern TLS only, so cleartext is refused before any byte is
-     * sent; no redirects (Binance never redirects these calls, and a redirect must not move us to
-     * another host); every request checked against [allowlist]; BASIC logging in debug builds only.
+     * The real client: modern TLS only (so cleartext fails before anything is sent), no redirects
+     * (Binance doesn't redirect these and we don't want to end up on another host), every request
+     * checked against [allowlist], and BASIC logging only in debug builds.
      */
     fun create(debug: Boolean = false, allowlist: BinanceAllowlist = BinanceAllowlist()): OkHttpClient =
         hardened(baseBuilder().connectionSpecs(listOf(ConnectionSpec.MODERN_TLS)), allowlist, debug).build()
 
-    /** The redirect, allowlist and logging rules of [create], applied to [builder]. */
+    /** Adds the redirect, allowlist and logging setup from [create] to [builder]. */
     fun hardened(builder: OkHttpClient.Builder, allowlist: BinanceAllowlist, debug: Boolean): OkHttpClient.Builder =
         builder
             .followRedirects(false)
@@ -52,18 +52,18 @@ object BinanceOkHttp {
             }
 
     /**
-     * Maps an OkHttp failure to a [TransportFailure]. Only connect-level failures are
-     * [TransportFailure.Unreachable], the one kind that may switch hosts.
+     * Turns an OkHttp exception into a [TransportFailure]. Only connection failures become
+     * [TransportFailure.Unreachable], since that's the only case where we switch hosts.
      */
     fun classify(e: IOException): TransportFailure = when (e) {
-        // A blocked request is treated like a TLS failure: a security error, never retried elsewhere.
+        // A blocked request is handled like a TLS error, never retried somewhere else.
         is SSLException, is UnknownServiceException, is BlockedRequestException ->
             TransportFailure.Tls(e.message.orEmpty(), e)
 
         is UnknownHostException, is ConnectException, is NoRouteToHostException ->
             TransportFailure.Unreachable(e.message.orEmpty(), e)
 
-        // A connect timeout is a connection-level failure; a read timeout happened after connecting.
+        // Connect timeout = couldn't connect. Read timeout = connected but no answer.
         is SocketTimeoutException ->
             if (e.message.orEmpty().contains("connect", ignoreCase = true)) {
                 TransportFailure.Unreachable(e.message.orEmpty(), e)
@@ -109,7 +109,7 @@ class OkHttpWebSocketTransport(private val client: OkHttpClient) : WebSocketTran
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
             val failure = if (t is IOException) BinanceOkHttp.classify(t) else TransportFailure.Io(t.toString(), t)
-            // A refused handshake (429, 418, 403, 451) arrives here with the HTTP response.
+            // A refused handshake (429, 418, 403, 451) ends up here with the HTTP response.
             listener.onClosed(failure, response?.code, response?.header("Retry-After"))
         }
     }
@@ -119,10 +119,10 @@ class OkHttpWebSocketTransport(private val client: OkHttpClient) : WebSocketTran
     }
 }
 
-/** A request [AllowlistInterceptor] refused to send. */
+/** Thrown when [AllowlistInterceptor] blocks a request. */
 class BlockedRequestException(message: String) : IOException(message)
 
-/** Rejects any request outside the allowlist before it reaches the network (spec §9.2). */
+/** Blocks any request that isn't on the allowlist before it hits the network. */
 class AllowlistInterceptor(private val allowlist: BinanceAllowlist) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val url = chain.request().url
@@ -134,8 +134,8 @@ class AllowlistInterceptor(private val allowlist: BinanceAllowlist) : Intercepto
 }
 
 /**
- * Both transports on one shared, hardened client, so DI modules never see an OkHttp type: REST goes
- * through Retrofit ([RetrofitHttpTransport]), the market stream through OkHttp's WebSocket.
+ * Both transports share one locked down client, and DI modules never see OkHttp types. REST goes
+ * through Retrofit ([RetrofitHttpTransport]) and the stream uses OkHttp's WebSocket.
  */
 class OkHttpBinanceTransports(client: OkHttpClient) {
     val http: HttpTransport = RetrofitHttpTransport(client)

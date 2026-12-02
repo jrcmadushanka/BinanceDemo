@@ -13,8 +13,9 @@ import com.civdevops.binancedemo.domain.trading.Trade
 import com.civdevops.binancedemo.domain.trading.Wallet
 
 /**
- * What the Portfolio and Home cards show (spec §6.4, §6.7). [total] counts BTC only when [priced];
- * [pnl] is against the profile's stored initial credit; [usdShare] is USD's fraction of the total.
+ * Numbers for the Portfolio and Home cards. [total] only includes BTC when [priced] is true, [pnl]
+ * is measured against the profile's starting credit, and [usdShare] is how much of the total is
+ * USD.
  */
 data class PortfolioSummary(
     val total: Usd,
@@ -44,9 +45,9 @@ object PortfolioMath {
     }
 
     /**
-     * Average-cost entry price of the BTC held, from the ledger ([trades] newest first, as stored).
-     * A buy adds its cost; a sell removes cost in proportion to the quantity sold, so selling never
-     * changes the average. Null when no BTC is held.
+     * Average entry price of the BTC we hold ([trades] newest first, like the DB returns them).
+     * Buys add their cost, sells remove cost in proportion to what was sold, so selling doesn't
+     * move the average. Null if we hold no BTC.
      */
     fun averageEntry(trades: List<Trade>): Price? {
         var qty = ZERO

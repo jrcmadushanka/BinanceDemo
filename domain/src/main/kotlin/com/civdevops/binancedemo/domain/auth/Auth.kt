@@ -3,8 +3,7 @@ package com.civdevops.binancedemo.domain.auth
 import com.civdevops.binancedemo.domain.profile.ProfileType
 
 /**
- * A signed-in account from the auth provider (spec §6.2). [uid] becomes the profile id; the email is
- * never used as a key. [type] is [ProfileType.EMAIL] or [ProfileType.GOOGLE].
+ * A user that is signed in with the auth provider. We use [uid] as the profile id, not the email.
  */
 data class AuthUser(
     val uid: String,
@@ -14,7 +13,7 @@ data class AuthUser(
     val emailVerified: Boolean,
 )
 
-/** Typed sign-in failures (spec §6.2). The UI maps each to a message; nothing here is user text. */
+/** Sign in errors. The UI turns these into messages, so there is no user text in here. */
 enum class AuthError {
     INVALID_EMAIL,
     WEAK_PASSWORD,
@@ -25,13 +24,12 @@ enum class AuthError {
     NETWORK,
     TOO_MANY_REQUESTS,
 
-    /** The user closed the Google account picker. Not shown as an error. */
+    /** User closed the Google account picker, so we don't show an error. */
     CANCELLED,
 
-    /** No Google account is available on the device. */
     NO_CREDENTIALS,
 
-    /** The build has no Firebase config, or Google sign-in is not set up for it. */
+    /** No Firebase config in this build, or Google sign in isn't set up. */
     NOT_CONFIGURED,
     UNKNOWN,
 }
@@ -43,13 +41,13 @@ sealed interface AuthResult<out T> {
 }
 
 /**
- * The account provider (Firebase Auth, spec §6.2). Builds without Firebase bind a local-only version
- * where [available] is false and every call fails with [AuthError.NOT_CONFIGURED].
+ * Wraps the account provider (Firebase Auth). Builds without Firebase use a local only version
+ * where [available] is false and every call returns [AuthError.NOT_CONFIGURED].
  */
 interface AuthRepository {
     val available: Boolean
 
-    /** The account restored from the provider's own persisted session, or null. */
+    /** The account the provider remembered from last time, or null. */
     fun currentUser(): AuthUser?
 
     suspend fun signIn(email: String, password: String): AuthResult<AuthUser>
@@ -62,7 +60,7 @@ interface AuthRepository {
 
     suspend fun signInWithGoogle(idToken: String): AuthResult<AuthUser>
 
-    /** Reloads the current account (e.g. to see a new email-verified flag); null when signed out. */
+    /** Reloads the user, mainly to pick up the email verified flag. Null if signed out. */
     suspend fun reload(): AuthUser?
 
     suspend fun signOut()

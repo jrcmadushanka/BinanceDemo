@@ -34,33 +34,36 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 
-/** Why a Binance call produced no result (spec §7.4 error table). */
+/** Why a Binance call failed. */
 sealed interface BinanceError {
-    /** Cooling down after a 429. [untilWall] is null while waiting for the probe. */
+    /** Cooling down after a 429. [untilWall] is null while we wait for the probe. */
     data class RateLimited(val untilWall: Long?) : BinanceError
 
-    /** Banned after a 418. [untilWall] is null while waiting for the probe. */
+    /** Banned after a 418. [untilWall] is null while we wait for the probe. */
     data class Banned(val untilWall: Long?) : BinanceError
 
-    /** 403 (possible WAF block) or 451 (region). Not retried this session, no host switch. */
+    /**
+     * 403 (maybe a WAF block) or 451 (region blocked). We don't retry for the rest of the session
+     * and don't switch hosts.
+     */
     data class Restricted(val status: Int) : BinanceError
 
-    /** A 2xx body that does not parse, e.g. captive-portal HTML. */
+    /** Got a 2xx but the body doesn't parse, e.g. a captive portal HTML page. */
     data object InvalidResponse : BinanceError
 
-    /** 400, 404 or another 4xx: a configuration error. Never retried. */
+    /** 400, 404 or some other 4xx. That's a bug on our side so we never retry. */
     data class ClientError(val status: Int) : BinanceError
 
-    /** 5xx or a timeout after the transient retries. [status] is null when there was no response. */
+    /** 5xx or a timeout after the retries ran out. [status] is null if there was no response at all. */
     data class ServerError(val status: Int?) : BinanceError
 
-    /** No validated network: wait for [ConnectivityMonitor] instead of retrying. */
+    /** No network, so wait for [ConnectivityMonitor] instead of retrying. */
     data object Offline : BinanceError
 
-    /** Every host failed at connection level although the network is validated. */
+    /** Network looks fine but every host failed to connect. */
     data object Unreachable : BinanceError
 
-    /** TLS failure. Never retried over any other path. */
+    /** TLS failed. We never retry this on another path. */
     data object SecurityError : BinanceError
 }
 
@@ -70,38 +73,38 @@ sealed interface BinanceResult<out T> {
     data class Failure(val error: BinanceError) : BinanceResult<Nothing>
 }
 
-/** A 2xx body with the monotonic times around the attempt that produced it (for clock sync). */
+/** A 2xx body plus the monotonic times around the request (needed for the clock sync). */
 data class Received(val body: String, val sentElapsed: Long, val receivedElapsed: Long)
 
-/** A block that lasts for the session: no automatic retries (spec §7.4, §7.5). */
+/** A block that lasts for the whole session, no automatic retries. */
 enum class Restriction(val reason: SuspendReason) {
     FORBIDDEN(SuspendReason.RESTRICTED),
     REGIONAL(SuspendReason.RESTRICTED),
     SECURITY(SuspendReason.SECURITY),
 }
 
-/** The answer to "may I open a new WebSocket now?". */
+/** Answer to "can I open a new WebSocket right now?". */
 sealed interface WsAdmission {
     data class Allowed(val host: BinanceHost, val url: String) : WsAdmission
 
     data class RateLimited(val reason: SuspendReason) : WsAdmission
 
-    /** The attempt budget is full until [retryAtElapsed]. */
+    /** Too many attempts recently, wait until [retryAtElapsed]. */
     data class BudgetExhausted(val retryAtElapsed: Long) : WsAdmission
 
     data class Blocked(val restriction: Restriction) : WsAdmission
 }
 
 /**
- * The single door to Binance (spec §3 #9, §7.4). Every REST call and every new WebSocket attempt
- * goes through it. It owns the global rate-limit state ([RateLimitPolicy]), persists it, sends the
- * one probe after a cooldown, limits concurrency, shares identical in-flight requests, defers
- * non-essential calls when the used weight is high, retries transient failures and switches hosts
- * only on a connection-level failure.
+ * Everything that talks to Binance goes through here, every REST call and every new WebSocket. It
+ * keeps the global rate limit state ([RateLimitPolicy]) and saves it, sends the single probe after a
+ * cooldown, limits how many requests run at once, shares identical requests that are already in
+ * flight, delays non essential calls when the weight is high, retries temporary failures, and only
+ * switches hosts when a connection fails.
  *
- * [scope] runs shared requests and the probe; it must outlive callers (the application scope).
+ * [scope] runs the shared requests and the probe, so it has to outlive the callers (app scope).
  */
-// One cohesive policy object: splitting the steps of one request across classes would scatter the spec §7.4 table.
+// Kept as one class on purpose, splitting up the steps of a request would make the rules hard to follow.
 @Suppress("LongParameterList", "TooManyFunctions")
 class BinanceGateway(
     private val scope: CoroutineScope,
@@ -130,7 +133,7 @@ class BinanceGateway(
 
     val host: StateFlow<BinanceHost> get() = hosts.current
 
-    /** Restores a persisted cooldown at startup (spec §7.4); a pending probe is scheduled. */
+    /** Restores a saved cooldown at startup and schedules the probe if one is pending. */
     suspend fun restore() {
         val persisted = cooldownStore.load()
         lock.withLock {
@@ -144,10 +147,10 @@ class BinanceGateway(
         }
     }
 
-    /** The REQUEST_WEIGHT limit read from `exchangeInfo.rateLimits`. */
+    /** REQUEST_WEIGHT limit from `exchangeInfo.rateLimits`. */
     suspend fun setWeightLimit(limit: Int) = lock.withLock { weight.limit = limit }
 
-    /** Sends [request], or shares the result of an identical one already in flight. */
+    /** Sends [request], or joins an identical request that's already running. */
     suspend fun execute(request: BinanceRequest): BinanceResult<Received> {
         val shared = lock.withLock {
             inFlight.getOrPut(request) {
@@ -163,7 +166,7 @@ class BinanceGateway(
         return shared.await()
     }
 
-    /** Admission for a new WebSocket (spec §7.4): restriction, rate limit, then the attempt budget. */
+    /** Can we open a new WebSocket? Checks restrictions, then the rate limit, then the attempt budget. */
     suspend fun admitWebSocket(): WsAdmission {
         val (admission, changed) = lock.withLock {
             val restriction = restrictionState.value
@@ -182,9 +185,9 @@ class BinanceGateway(
     }
 
     /**
-     * Reports how a socket on [host] ended. A refused handshake with 429/418 starts the global
-     * cooldown; 403/451 and TLS block for the session. Returns why the stream must stay suspended,
-     * or null if it may reconnect.
+     * Tells the gateway how a socket on [host] ended. A handshake refused with 429/418 starts the
+     * global cooldown, and 403/451 or TLS errors block for the session. Returns why the stream has
+     * to stay stopped, or null if it can reconnect.
      */
     suspend fun onWebSocketFailure(
         host: BinanceHost,
@@ -212,10 +215,10 @@ class BinanceGateway(
     private sealed interface Step {
         data class Done(val result: BinanceResult<Received>) : Step
 
-        /** Try again now (another host). */
+        /** Try again right away (on another host). */
         data object Again : Step
 
-        /** Transient failure; counts against the retry budget. */
+        /** Temporary failure, uses up one retry. */
         data class Transient(val status: Int?) : Step
     }
 
@@ -242,9 +245,9 @@ class BinanceGateway(
         else -> send(request, isProbe = admission == Admission.AllowedAsProbe)
     }
 
-    /** The admission for one attempt, or null when there is no validated network. */
+    /** Admission for one attempt, or null if there's no network. */
     private suspend fun admit(kind: RequestKind): Admission? {
-        // Offline first, so waiting for the network never consumes a probe or a cooldown decision.
+        // Check offline first so waiting for the network doesn't use up a probe.
         if (!connectivity.status.value.validated) return null
         deferForWeight(kind)
         val (admission, changed) = lock.withLock { admitLocked(kind, elapsed.elapsedMillis()) }
@@ -284,10 +287,10 @@ class BinanceGateway(
             else -> Step.Done(failure(BinanceError.ClientError(code)))
         }
         if (isProbe) {
-            // After a 429/418 the state is already a new cooldown, so this is a no-op there.
+            // After a 429/418 we're already in a new cooldown, so this does nothing in that case.
             onProbeResult(step is Step.Done && step.result is BinanceResult.Success && isServerTime(received.body))
         }
-        // The probe is a single request: a transient failure is final for it.
+        // The probe is only one request, so a temporary failure is final for it.
         return if (isProbe && step is Step.Transient) Step.Done(failure(BinanceError.ServerError(code))) else step
     }
 
@@ -306,7 +309,7 @@ class BinanceGateway(
 
             is TransportFailure.Timeout, is TransportFailure.Io -> Step.Transient(null)
         }
-        // The probe is a single request: it is never retried, and any failure doubles the cooldown.
+        // The probe never gets retried, any failure doubles the cooldown.
         if (!isProbe) return step
         onProbeResult(false)
         return if (step is Step.Done) step else Step.Done(failure(BinanceError.ServerError(null)))
@@ -352,7 +355,7 @@ class BinanceGateway(
         return Admitted(decision.admission, changed)
     }
 
-    /** One coroutine waits out the cooldown, then sends the single `/time` probe (spec §7.4). */
+    /** Waits for the cooldown to end in one coroutine, then sends the `/time` probe. */
     private fun scheduleProbeLocked() {
         if (state.value == RateLimitState.Open || probeJob?.isActive == true) return
         probeJob = scope.launch { probeLoop() }
@@ -401,7 +404,7 @@ class BinanceGateway(
     private fun rateLimitError(untilWall: Long?): BinanceError =
         if (isBanned()) BinanceError.Banned(untilWall) else BinanceError.RateLimited(untilWall)
 
-    /** 1 s, then 2 s, each scaled by a random factor in [0.5, 1) (spec §7.4). */
+    /** 1 s then 2 s, each times a random factor between 0.5 and 1. */
     private fun retryDelayMs(retry: Int): Long =
         ((RETRY_BASE_DELAY_MS shl retry) * random.nextDouble(JITTER_MIN, JITTER_MAX)).toLong()
 
@@ -422,7 +425,7 @@ class BinanceGateway(
     }
 }
 
-/** `X-MBX-USED-WEIGHT-1M` bookkeeping (spec §7.4). Not thread-safe: the gateway holds its lock. */
+/** Tracks `X-MBX-USED-WEIGHT-1M`. Not thread safe, the gateway holds its lock while using it. */
 internal class WeightTracker {
     var limit: Int = BINANCE_DEFAULT_WEIGHT_LIMIT_PER_MINUTE
     private var used = 0
@@ -434,7 +437,7 @@ internal class WeightTracker {
         usedMinute = nowServerMillis / MILLIS_PER_MINUTE
     }
 
-    /** How long a request of [kind] must wait; 0 to send now. A new minute resets the count. */
+    /** How long a [kind] request has to wait, 0 means send now. The count resets every minute. */
     fun deferMs(kind: RequestKind, nowServerMillis: Long): Long {
         val usedNow = if (usedMinute == nowServerMillis / MILLIS_PER_MINUTE) used else 0
         val until = RateLimitPolicy.deferUntil(kind, usedNow, limit, nowServerMillis) ?: return 0

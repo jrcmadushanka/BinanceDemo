@@ -12,9 +12,9 @@ import javax.crypto.Mac
 import javax.crypto.SecretKey
 
 /**
- * Keystore HMAC-SHA256 key `ledger_mac_<profileId>` per profile (spec §9.4). No user authentication,
- * so a trade never waits for a prompt; StrongBox when the device has it. The key never leaves the
- * secure hardware. A missing or unusable key gives a null MAC, which the sealer reports as
+ * Keystore HMAC-SHA256 key per profile, `ledger_mac_<profileId>`. No user auth so a trade never has
+ * to wait for a prompt, and StrongBox is used when available. The key never leaves the secure
+ * hardware. If the key is missing or broken we return a null MAC and the sealer reports
  * `KEY_MISSING`.
  */
 class KeystoreMacProvider : MacProvider {
@@ -33,7 +33,8 @@ class KeystoreMacProvider : MacProvider {
                 doFinal(data)
             }
         } catch (@Suppress("SwallowedException") e: GeneralSecurityException) {
-            // A key the Keystore can no longer use (e.g. invalidated) is treated as lost.
+            // If the Keystore can't use the key anymore (e.g. it was invalidated) we treat it as
+            // lost.
             null
         }
     }

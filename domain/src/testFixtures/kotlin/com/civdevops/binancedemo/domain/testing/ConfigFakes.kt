@@ -6,8 +6,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Remote Config's behaviour without the SDK: [server] is what the console publishes, [cached] what
- * the last successful fetch stored on the device. Offline, a fetch fails and nothing changes.
+ * Fake Remote Config without the SDK. [server] is what's published in the console and [cached] is
+ * what the last successful fetch saved. When offline the fetch fails and nothing changes.
  */
 class FakeConfigSource(
     var server: Map<String, String> = emptyMap(),
@@ -20,7 +20,7 @@ class FakeConfigSource(
     var fetches = 0
         private set
 
-    /** Makes the next fetch throw, as a broken SDK call would. */
+    /** Makes the next fetch throw. */
     var throwOnFetch = false
 
     override suspend fun activateCached() {

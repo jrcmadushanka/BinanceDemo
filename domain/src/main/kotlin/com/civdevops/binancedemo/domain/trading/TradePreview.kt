@@ -8,16 +8,17 @@ import com.civdevops.binancedemo.domain.money.Usd
 import com.civdevops.binancedemo.domain.money.decimal
 
 /**
- * The trade sheet's live estimate (spec §6.6). It runs the same [TradingEngine] the order will run,
- * so the estimate and the reasons shown match what Confirm would do. The use case still decides.
+ * Live estimate shown in the trade sheet. It runs the same [TradingEngine] as the real order, so
+ * the estimate and error messages match what Confirm would do. The use case still has the final
+ * say.
  */
 sealed interface TradePreview {
     data object Empty : TradePreview
 
-    /** A rule that does not depend on the amount: trading is not possible right now. */
+    /** Something not related to the amount is stopping trades right now. */
     data class Blocked(val reason: OrderError) : TradePreview
 
-    /** The amount itself is wrong (zero, below minimum, more than the balance, malformed). */
+    /** The amount is the problem (zero, under the minimum, more than the balance, bad format). */
     data class Invalid(val reason: OrderError) : TradePreview
 
     data class Estimate(val fill: Fill) : TradePreview
@@ -63,7 +64,9 @@ sealed interface TradePreview {
             is OrderResult.Rejected -> Invalid(result.error)
         }
 
-        /** True when the price moved more than [PRICE_CHANGE_WARN_PERCENT] between Review and Confirm. */
+        /**
+         * True if the price moved more than [PRICE_CHANGE_WARN_PERCENT] between Review and Confirm.
+         */
         fun priceMoved(reviewed: Price, current: Price): Boolean {
             val change = (current.value - reviewed.value).abs().multiply(HUNDRED)
             return change > reviewed.value.multiply(WARN_PERCENT)

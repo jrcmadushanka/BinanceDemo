@@ -41,8 +41,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The startup warning (spec §6.1), Settings (§6.9), trade details (§6.8) and the chart (§6.5). The
- * activity is launched by each test, after the fakes are scripted.
+ * Startup warning, Settings, trade details and the chart. Each test opens the activity itself after
+ * setting up the fakes.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -118,7 +118,7 @@ class StartupAndSettingsTest {
         composeRule.onNodeWithText(text(R.string.theme_light)).performClick()
         composeRule.onNodeWithText(text(R.string.theme_system)).performClick()
         composeRule.onNodeWithText(text(R.string.diag_host)).performScrollTo().assertIsDisplayed()
-        // The host in use: the primary, or the secondary if the offline test transports already failed over.
+        // Host in use. Could be the backup one if the offline test transports already failed over.
         waitForText("https://")
         composeRule.onNodeWithText("https://", substring = true).performScrollTo().assertIsDisplayed()
 

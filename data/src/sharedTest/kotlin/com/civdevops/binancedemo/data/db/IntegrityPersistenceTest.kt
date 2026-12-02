@@ -32,8 +32,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Spec §11.2 persistence 8: a raw SQL edit to the ledger → `IntegrityLocked`, trading refused, history
- * still readable; a reset is the way out. Runs on Robolectric and on a device.
+ * Editing the ledger with raw SQL should lock the profile: trading refused, history still readable,
+ * and a reset gets you out. Runs on Robolectric and on a device.
  */
 @RunWith(AndroidJUnit4::class)
 class IntegrityPersistenceTest {

@@ -99,7 +99,7 @@ private fun PortfolioCard(state: HomeUiState) {
             }
             val lastKnown = state.lastKnown
             if (!summary.priced && lastKnown != null) {
-                // The price is not live: show the saved valuation, clearly marked (spec §6.4).
+                // Price isn't live, so show the saved value and say it's the last known one.
                 Text(
                     formatter.usd(lastKnown.totalUsd),
                     style = MaterialTheme.typography.headlineMedium,
@@ -216,7 +216,7 @@ fun TradeButton(
     ) { Text(label) }
 }
 
-/** One ledger row: side (icon + text), quantity, price, total and time (spec §6.8). */
+/** One trade row: side (icon + text), quantity, price, total and time. */
 @Composable
 fun TradeRow(trade: Trade, onClick: () -> Unit) {
     val formatter = LocalMoneyFormatter.current

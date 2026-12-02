@@ -78,7 +78,7 @@ fun authErrorMessage(error: AuthError): String = stringResource(
     },
 )
 
-/** Login (spec §6.2): demo, email/password and Google, by flag and build. */
+/** Login screen with demo, email/password and Google (depending on flags and build). */
 @Composable
 fun LoginRoute(viewModel: LoginViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -212,11 +212,11 @@ private fun EmailForm(
                 .fillMaxWidth()
                 .testTag(LOGIN_EMAIL_TAG),
         )
-        // Held in plain `remember` (not saveable): the password never goes into saved instance state.
+        // Plain `remember` (not saveable) so the password never ends up in saved instance state.
         val password = remember { TextFieldState(state.password) }
         LaunchedEffect(password) { snapshotFlow { password.text.toString() }.drop(1).collect(onPasswordChange) }
         LaunchedEffect(state.password) {
-            // The ViewModel clears the password after a sign-in; mirror that in the field.
+            // ViewModel clears the password after sign in, so clear the field too.
             if (state.password.isEmpty() && password.text.isNotEmpty()) password.clearText()
         }
         OutlinedSecureTextField(

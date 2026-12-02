@@ -22,7 +22,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** The assembled market graph: one stream manager per process, started by the application (spec §3 #9). */
+/** Checks the market wiring: one stream manager per process and the app starts it. */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
 class MarketWiringTest {
@@ -44,7 +44,7 @@ class MarketWiringTest {
 
     @Inject lateinit var storage: LocalStorage
 
-    /** The stream reads its candle cache from the database, which startup step 1 opens. */
+    /** The stream reads its candle cache from the database, which normally gets opened at startup. */
     @Before
     fun inject() {
         hiltRule.inject()

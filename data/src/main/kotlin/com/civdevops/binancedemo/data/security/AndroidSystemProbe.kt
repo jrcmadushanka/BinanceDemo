@@ -12,9 +12,9 @@ import java.security.KeyStore
 import javax.crypto.SecretKeyFactory
 
 /**
- * The Android side of [SystemProbe] (spec §6.14): build properties, file existence and flags. No
- * package queries, no shell commands, no native code. `ro.debuggable` is read through `Build.TYPE`
- * (`userdebug`/`eng` images set it), so no hidden system-property API is used.
+ * Android version of [SystemProbe]: build properties, file checks and flags. No package queries, no
+ * shell commands, no native code. We read `ro.debuggable` through `Build.TYPE` (`userdebug`/`eng`
+ * images set it) so we don't need any hidden system property API.
  */
 class AndroidSystemProbe(context: Context, override val isReleaseBuild: Boolean) : SystemProbe {
 
@@ -31,7 +31,7 @@ class AndroidSystemProbe(context: Context, override val isReleaseBuild: Boolean)
     override val appDebuggable: Boolean get() = appInfoFlags and ApplicationInfo.FLAG_DEBUGGABLE != 0
     override val debuggerConnected: Boolean get() = Debug.isDebuggerConnected()
 
-    /** From the database wrapping key's [KeyInfo]; null if that key does not exist yet. */
+    /** Taken from the database key's [KeyInfo]. Null if that key doesn't exist yet. */
     override val keysHardwareBacked: Boolean?
         get() = try {
             val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }

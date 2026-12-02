@@ -6,7 +6,6 @@ import com.civdevops.binancedemo.domain.network.NetworkTransport
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Spec §10 status chip values. */
 class ConnectionStatusTest {
 
     private val online = NetworkStatus(true, true, false, false, NetworkTransport.WIFI)

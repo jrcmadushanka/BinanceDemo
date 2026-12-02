@@ -15,7 +15,7 @@ import dagger.hilt.testing.TestInstallIn
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Singleton
 
-/** Records what the app tried to reach; nothing leaves the device. */
+/** Records what the app tried to call, but nothing actually leaves the device. */
 class OfflineTransports :
     HttpTransport,
     WebSocketTransport {
@@ -36,7 +36,7 @@ class OfflineTransports :
     }
 }
 
-/** Instrumented tests never talk to Binance (spec §11.3). */
+/** Tests never talk to the real Binance. */
 @Module
 @TestInstallIn(components = [SingletonComponent::class], replaces = [BinanceTransportModule::class])
 object OfflineBinanceModule {

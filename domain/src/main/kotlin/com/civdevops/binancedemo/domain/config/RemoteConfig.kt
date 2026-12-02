@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** The Remote Config keys (spec §6.11). This is the complete list. */
+/** All the Remote Config keys we read. */
 object ConfigKeys {
     const val PING_BINANCE_ON_START = "PING_BINANCE_ON_START"
     const val ALLOW_DEMO_USERS = "ALLOW_DEMO_USERS"
@@ -39,7 +39,7 @@ object ConfigKeys {
     )
 }
 
-/** A value that could not be used as is. The raw value is not kept: it is never logged. */
+/** A config value we couldn't use. We don't keep the raw value so it can't end up in logs. */
 data class ConfigIssue(val key: String, val reason: Reason) {
     enum class Reason { NOT_A_BOOLEAN, NOT_A_NUMBER, OUT_OF_RANGE }
 }
@@ -47,8 +47,8 @@ data class ConfigIssue(val key: String, val reason: Reason) {
 data class ParsedConfig(val config: AppConfig, val issues: List<ConfigIssue>)
 
 /**
- * Raw string values → typed [AppConfig] (spec §6.11). A missing key keeps its default; a value of the
- * wrong type falls back to the default; an out-of-range credit is clamped. Each such value is an issue.
+ * Turns the raw strings into an [AppConfig]. Missing keys keep the default, wrong types fall back
+ * to the default and the credit gets clamped. Each of those is recorded as an issue.
  */
 object AppConfigParser {
     private val TRUE = setOf("1", "true", "t", "yes", "y", "on")
@@ -79,11 +79,11 @@ object AppConfigParser {
                 else -> null
             }
             issue?.let { issues += ConfigIssue(key, it) }
-            // clampCredit treats null and negative values as invalid: they fall back to the default.
+            // clampCredit already handles null and negative values.
             return AppConfig.clampCredit(number)
         }
 
-        // Keys are read in alphabetical order so issues come out in a stable order.
+        // Read in alphabetical order so the issues always come out in the same order.
         val allowDemo = flag(ConfigKeys.ALLOW_DEMO_USERS, defaults.allowDemoUsers)
         val allowEmail = flag(ConfigKeys.ALLOW_EMAIL_LOGIN, defaults.allowEmailLogin)
         val allowGoogle = flag(ConfigKeys.ALLOW_GOOGLE_LOGIN, defaults.allowGoogleLogin)
@@ -112,28 +112,28 @@ object AppConfigParser {
 }
 
 /**
- * Remote Config as raw strings. [activated] holds only values that came from the server and are
- * active now; it is empty until something has been fetched and activated.
+ * Remote Config values as raw strings. [activated] only has values that came from the server and
+ * are active right now, so it stays empty until the first fetch is activated.
  */
 interface ConfigSource {
     val activated: StateFlow<Map<String, String>>
 
-    /** Activates the values fetched in an earlier session. Local and fast. */
+    /** Activates what was fetched last time. This is local so it's quick. */
     suspend fun activateCached()
 
-    /** Fetches and activates new values. A failure keeps the active values. */
+    /** Fetches new values and activates them. If it fails we just keep the current ones. */
     suspend fun fetchAndActivate()
 }
 
-/** Startup step 2 (spec §6.1): activate the cached config; anything slower runs in the background. */
+/** Startup hook: activate the cached config now and leave the slow stuff for the background. */
 fun interface ConfigStartup {
     suspend fun prepare()
 }
 
 /**
- * Typed config with the resolution order of spec §6.11: activated remote → cached activated → XML
- * [defaults]. The config is a [StateFlow], so a change lands between operations, never inside one:
- * the order use case reads the rules once, at its start.
+ * Typed config. Order is: fresh remote values, then cached remote values, then the XML [defaults].
+ * It's a [StateFlow] so a change can only land between two operations. The order use case reads the
+ * rules once at the start, so a config change can't happen in the middle of a trade.
  */
 class RemoteConfigRepository(
     private val defaults: Map<String, String>,
@@ -146,7 +146,7 @@ class RemoteConfigRepository(
         .map(::resolve)
         .stateIn(scope, SharingStarted.Eagerly, resolve(source.activated.value, log = false))
 
-    /** Startup step 2: activate the cached values now, fetch new ones in the background. */
+    /** Activate the cached values now and fetch new ones in the background. */
     override suspend fun prepare() {
         guarded { source.activateCached() }
         scope.launch { guarded { source.fetchAndActivate() } }
@@ -160,7 +160,7 @@ class RemoteConfigRepository(
         return parsed.config
     }
 
-    /** A config failure never breaks startup: the active values stay. */
+    /** Config problems should never break startup, we just keep what we have. */
     private suspend fun guarded(block: suspend () -> Unit) {
         try {
             block()

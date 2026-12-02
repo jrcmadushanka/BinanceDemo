@@ -49,7 +49,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 
-/** Screens read a market the test drives (spec §11.3). The real stream still runs, on offline transports. */
+/** Screens read a market feed that the test controls. The real stream still runs but on offline transports. */
 @Module
 @TestInstallIn(components = [SingletonComponent::class], replaces = [MarketRepositoryModule::class])
 object TestMarketModule {
@@ -76,7 +76,7 @@ object TestDeviceStateModule {
     fun provideForeground(): AppForeground = FakeAppForeground()
 }
 
-/** A fresh, signed-out session for every test. */
+/** New signed out session for each test. */
 @Module
 @TestInstallIn(components = [SingletonComponent::class], replaces = [SessionModule::class])
 object TestSessionModule {
@@ -106,7 +106,7 @@ object TestConfigModule {
     fun provideConfigStartup(): ConfigStartup = ConfigStartup {}
 }
 
-/** Firebase is replaced by fakes (spec §11.3): accounts live in memory, Google returns a scripted token. */
+/** Firebase swapped for fakes: accounts are in memory and Google returns a scripted token. */
 @Module
 @TestInstallIn(components = [SingletonComponent::class], replaces = [AuthModule::class])
 object TestAuthModule {
@@ -148,8 +148,9 @@ object TestStartupProbeModule {
 }
 
 /**
- * A fresh market-state file per test. Each test builds a new Hilt component in the same process, and
- * the previous test's DataStore is still active: two DataStores on one file must never exist.
+ * New market state file for each test. Every test makes a new Hilt component in the same process
+ * while the last test's DataStore is still active, and two DataStores on the same file isn't
+ * allowed.
  */
 @Module
 @TestInstallIn(components = [SingletonComponent::class], replaces = [MarketStateStoreModule::class])
@@ -166,7 +167,7 @@ object TestMarketStateStoreModule {
         }
 }
 
-/** Device risk the test sets; by default none, so the Home banner never covers other scenarios. */
+/** Device risk set by the test. Empty by default so the Home banner doesn't get in the way of other tests. */
 class FakeDeviceRisk(var risk: DeviceRisk = DeviceRisk.NONE) : DeviceRiskDetector {
     override suspend fun detect(): DeviceRisk = risk
 }
@@ -185,7 +186,7 @@ object TestSecurityModule {
     fun provideAppVersion(): AppVersion = AppVersion(1)
 }
 
-/** Portfolio history klines the test scripts; never reaches Binance (spec §6.13 UI tests). */
+/** History klines scripted by the test, never hits Binance. */
 @Module
 @TestInstallIn(components = [SingletonComponent::class], replaces = [HistoryCandlesModule::class])
 object TestHistoryCandlesModule {

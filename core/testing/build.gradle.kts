@@ -1,4 +1,4 @@
-// Shared test infrastructure: Hilt test runner, coroutine rules, fakes (spec §4.1).
+// Shared test stuff: Hilt test runner, coroutine rules and fakes.
 plugins {
     alias(libs.plugins.binancedemo.android.library)
 }

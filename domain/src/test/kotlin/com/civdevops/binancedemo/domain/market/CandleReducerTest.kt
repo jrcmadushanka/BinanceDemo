@@ -10,7 +10,7 @@ import org.junit.Test
 class CandleReducerTest {
 
     private val minute = CandleInterval.ONE_MINUTE.millis
-    private val t0 = 1_764_500_040_000L // a minute boundary
+    private val t0 = 1_764_500_040_000L // start of a minute
 
     private fun candle(index: Int, close: String = "65000.00", closed: Boolean = true) = Candle(
         openTime = t0 + index * minute,
@@ -23,7 +23,7 @@ class CandleReducerTest {
         closed = closed,
     )
 
-    // --- apply (live WebSocket kline) ---
+    // apply (live kline from the socket)
 
     @Test
     fun apply_toEmptyList_startsTheSeries() {
@@ -59,7 +59,7 @@ class CandleReducerTest {
         assertEquals(listOf(candle(1), candle(2), candle(3)), CandleReducer.apply(series, candle(3), maxSize = 3))
     }
 
-    // --- merge (REST backfill) ---
+    // merge (REST backfill)
 
     @Test
     fun merge_fillsTheGap_inOpenTimeOrder() {
@@ -98,7 +98,7 @@ class CandleReducerTest {
         assertEquals(listOf(candle(2), candle(3)), CandleReducer.merge(existing, rest, maxSize = 2))
     }
 
-    // --- gap detection ---
+    // gap detection
 
     @Test
     fun backfillStart_isNull_whenWithinOneInterval() {

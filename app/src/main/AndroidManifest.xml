@@ -3,10 +3,10 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <!--
-      allowBackup=false and the backup/extraction rules keep the wallet DB, DataStore and
-      Keystore-bound files off cloud backup and device transfer (spec §9.3).
+      Backups are off, and the backup/extraction rules make sure the wallet DB, DataStore and
+      Keystore files never go to cloud backup or device transfer.
     -->
-    <!-- Android 13+: asked after the first sign-in, with an explanation first (spec §6.10). -->
+    <!-- Android 13+. We ask after the first sign in and explain why first. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
@@ -41,11 +41,11 @@
             </intent-filter>
         </service>
 
-        <!-- FCM registers only while ENABLE_PUSH_NOTIFICATIONS is on (PushController turns it on). -->
+        <!-- FCM only registers while ENABLE_PUSH_NOTIFICATIONS is on (PushController turns it on). -->
         <meta-data
             android:name="firebase_messaging_auto_init_enabled"
             android:value="false" />
-        <!-- Register with the Firebase Installation ID; the registration token API is deprecated. -->
+        <!-- Use the Firebase Installation ID, the registration token API is deprecated. -->
         <meta-data
             android:name="firebase_messaging_installation_id_enabled"
             android:value="true" />

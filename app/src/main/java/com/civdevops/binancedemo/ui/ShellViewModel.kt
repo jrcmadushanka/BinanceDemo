@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
-/** The status shown by the top bar and the shared banners (spec §6.4, §9.4, §10). */
+/** Status for the top bar and the shared banners. */
 @HiltViewModel
 class ShellViewModel @Inject constructor(
     source: ConnectionStatusSource,
@@ -31,7 +31,7 @@ class ShellViewModel @Inject constructor(
             ConnectionStatus.Connecting,
         )
 
-    /** True while the signed-in profile's ledger failed its check: trading is refused until a reset. */
+    /** True while the profile's ledger failed its check. No trading until a reset. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val integrityLocked: StateFlow<Boolean> = session.activeProfile
         .flatMapLatest { profile -> profile?.let { integrity.status(it.id) } ?: flowOf(IntegrityStatus.Unchecked) }

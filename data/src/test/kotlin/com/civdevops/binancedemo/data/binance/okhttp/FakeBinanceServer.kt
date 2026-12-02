@@ -16,8 +16,8 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 
 /**
- * MockWebServer playing Binance: REST answers by path (the last one repeats) and the combined
- * stream at `/stream`, whose server side the test drives through [nextSocket].
+ * MockWebServer pretending to be Binance. REST answers by path (last one repeats) and the combined
+ * stream at `/stream`, where the test controls the server side through [nextSocket].
  */
 class FakeBinanceServer : Closeable {
     private val server = MockWebServer()
@@ -26,7 +26,7 @@ class FakeBinanceServer : Closeable {
 
     val requests = CopyOnWriteArrayList<RecordedRequest>()
 
-    /** What `/stream` answers; an upgrade by default. */
+    /** What `/stream` responds with, an upgrade by default. */
     @Volatile
     var streamResponse: () -> MockResponse = { MockResponse.Builder().webSocketUpgrade(ServerSide()).build() }
 
@@ -63,7 +63,7 @@ class FakeBinanceServer : Closeable {
 
     fun count(path: String): Int = requests.count { it.url.encodedPath == path }
 
-    /** The server side of the next accepted stream connection. */
+    /** Server side of the next stream connection. */
     fun nextSocket(): WebSocket =
         checkNotNull(serverSockets.poll(5, TimeUnit.SECONDS)) { "no stream connection within 5 s" }
 

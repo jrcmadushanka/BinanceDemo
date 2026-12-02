@@ -57,12 +57,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The approved Stage 3 screens on the assembled app: X7 portfolio chart (spec §6.13 UI), X9 device
- * risk banner (§6.14) and the integrity lock (§9.4). Runs on Robolectric and on a device.
+ * Portfolio value chart, device risk banner and the integrity lock, tested on the full app. Runs on
+ * Robolectric and on a device.
  */
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
-class Stage3UiTest {
+class ChartRiskAndLockUiTest {
 
     @get:Rule(order = 0)
     val hiltRule = HiltAndroidRule(this)
@@ -122,7 +122,7 @@ class Stage3UiTest {
         composeRule.waitForIdle()
     }
 
-    /** Buys [usd] at [price] from Home and stops at the review or the receipt. */
+    /** Buys [usd] at [price] from Home and stops at the review or receipt. */
     private fun startBuy(usd: String, price: String) {
         openTab(R.string.nav_home)
         feed.pushPrice(price)
@@ -143,7 +143,7 @@ class Stage3UiTest {
         waitForNoTag(TRADE_SHEET_TAG)
     }
 
-    // X7: portfolio value history
+    // portfolio value history
 
     @Test
     fun x7_chartShowsTheChange_andARangeSwitchUpdatesTheSummary() {
@@ -153,7 +153,7 @@ class Stage3UiTest {
         feed.pushPrice("55000.00")
 
         openTab(R.string.nav_portfolio)
-        // 9,000 USD + 0.02 BTC × 55,000 = 10,100: +$100.00 (+1.00%) on the $10,000 seed.
+        // 9,000 USD + 0.02 BTC × 55,000 = 10,100, so +$100.00 (+1.00%) on the $10,000 start.
         waitForTagText(HISTORY_CHANGE_TAG, "+$100.00")
         waitForDescription("Portfolio up 1.00% over 1 day")
         tag(LINE_CHART_TAG).assertExists()
@@ -177,7 +177,7 @@ class Stage3UiTest {
         waitForNoTag(HISTORY_CHART_EMPTY_TAG)
     }
 
-    // X9: device risk warning
+    // device risk banner
 
     @Test
     fun x9_aRiskSignal_showsTheBanner_dismissStaysDismissed_andSettingsListsIt() {
@@ -206,7 +206,7 @@ class Stage3UiTest {
         assertTrue(composeRule.onAllNodesWithTag(RISK_BANNER_TAG).fetchSemanticsNodes().isEmpty())
     }
 
-    // Integrity sealing (spec §9.4)
+    // integrity lock
 
     @Test
     fun integrity_aTamperedWallet_locksTrading_showsTheBanner_andResetIsTheWayOut() {
@@ -217,12 +217,13 @@ class Stage3UiTest {
 
         startBuy("10", "50000.00")
         waitForTagText(TRADE_MESSAGE_TAG, text(R.string.error_integrity))
-        // Tap outside the sheet (its scrim), as a user would.
+        // Tap outside the sheet (on the scrim) like a user would.
         composeRule.onNode(hasContentDescription("Close sheet")).performClick()
         waitForNoTag(TRADE_SHEET_TAG)
         waitForTag(INTEGRITY_BANNER_TAG)
 
-        // The banner's action opens Portfolio. Retried: the first tap can land while the sheet window closes.
+        // The banner button opens Portfolio. We retry because the first tap can land while the
+        // sheet is still closing.
         val bannerAction =
             hasText(text(R.string.integrity_banner_action)) and hasAnyAncestor(hasTestTag(INTEGRITY_BANNER_TAG))
         composeRule.waitUntil(TIMEOUT) {
